@@ -1,155 +1,132 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import { GroqReasoningAdapter } from "@/lib/adapters/reasoning";
+import { discoverIncidentSchema } from "@/lib/validation/incident-schema";
 import { OlostepResearchAdapter } from "@/lib/adapters/research";
-import {
-  addInMemoryIncident,
-  type IncidentCategory,
-  type IncidentSeverity,
-} from "@/lib/store/incidents";
+import { GroqReasoningAdapter } from "@/lib/adapters/reasoning";
+import { canTransitionToResolved } from "@/lib/domain/incident";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
-export interface DiscoverSubmitState {
-  status: "idle" | "success" | "error";
-  message: string;
-  incidentId?: string;
+export interface DiscoverActionState {
+  ok: boolean;
+  error?: string;
+  fieldErrors?: Record<string, string[]>;
+  result?: {
+    incidentId?: string;
+    persistedToDb: boolean;
+    status: "coordinating";
+    researchProvider: string;
+    reasoningProvider: string;
+    citationsCount: number;
+    recommendedAction: string;
+    confidenceScore: number;
+    summary: string;
+    resolutionGatePreview: { allowed: boolean; reason?: string };
+  };
 }
 
-const VALID_CATEGORIES: IncidentCategory[] = [
-  "damaged_roads_potholes",
-  "water_shortage_leakage",
-  "electricity_interruption",
-  "garbage_accumulation",
-  "broken_streetlights",
-  "public_infrastructure_damage",
-  "safety_maintenance",
-];
-
-const VALID_SEVERITIES: IncidentSeverity[] = ["low", "medium", "high", "critical"];
-
 export async function submitDiscoverIncident(
-  _prevState: DiscoverSubmitState,
+  _prevState: DiscoverActionState,
   formData: FormData
-): Promise<DiscoverSubmitState> {
-  const title = String(formData.get("title") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
-  const formattedAddress = String(formData.get("formattedAddress") ?? "").trim();
-  const landmark = String(formData.get("landmark") ?? "").trim();
-  const city = String(formData.get("city") ?? "").trim();
-  const categoryRaw = String(formData.get("category") ?? "").trim();
-  const severityRaw = String(formData.get("severity") ?? "medium").trim();
-  const sourceUrl = String(formData.get("sourceUrl") ?? "").trim();
-
-  if (title.length < 5) {
-    return {
-      status: "error",
-      message: "Provide a clear incident title (at least 5 characters).",
-    };
-  }
-  if (description.length < 15) {
-    return {
-      status: "error",
-      message: "Provide a detailed description (at least 15 characters).",
-    };
-  }
-  if (formattedAddress.length < 3) {
-    return {
-      status: "error",
-      message: "Provide the exact street, area, or facility location.",
-    };
-  }
-
-  const category: IncidentCategory = VALID_CATEGORIES.includes(
-    categoryRaw as IncidentCategory
-  )
-    ? (categoryRaw as IncidentCategory)
-    : "public_infrastructure_damage";
-
-  const severity: IncidentSeverity = VALID_SEVERITIES.includes(
-    severityRaw as IncidentSeverity
-  )
-    ? (severityRaw as IncidentSeverity)
-    : "medium";
-
-  const research = new OlostepResearchAdapter();
-  const reasoning = new GroqReasoningAdapter();
-
-  const citations = await research.gatherPublicContext({
-    query: `${title} ${city || formattedAddress}`,
-    sourceUrl: sourceUrl || undefined,
+): Promise<DiscoverActionState> {
+  const parsed = discoverIncidentSchema.safeParse({
+    title: formData.get("title"),
+    category: formData.get("category"),
+    locationText: formData.get("locationText"),
+    description: formData.get("description"),
+    referenceUrl: formData.get("referenceUrl"),
   });
 
-  const assessment = await reasoning.verifyEvidence({
-    title,
-    description,
-    citations,
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Please fix the highlighted fields before submitting.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const research = await new OlostepResearchAdapter().investigateIncident({
+    title: parsed.data.title,
+    description: parsed.data.description,
+    locationText: parsed.data.locationText,
+    submittedUrls: parsed.data.referenceUrl ? [parsed.data.referenceUrl] : [],
   });
+
+  const verification = await new GroqReasoningAdapter().verifyEvidence({
+    title: parsed.data.title,
+    description: parsed.data.description,
+    citations: research.citations,
+  });
+
+  let incidentId: string | undefined;
+  let persistedToDb = false;
 
   const supabase = getSupabaseAdmin();
-
   if (supabase) {
     const { data: incidentRow, error: incidentErr } = await supabase
       .from("incidents")
       .insert({
-        title,
-        description,
-        category,
-        severity,
-        status: "investigating",
+        title: parsed.data.title,
+        description: parsed.data.description,
+        category: parsed.data.category,
+        severity: "medium",
+        status: "coordinating",
       })
       .select("id")
       .single();
 
     if (!incidentErr && incidentRow?.id) {
-      const incidentId = incidentRow.id as string;
+      incidentId = incidentRow.id as string;
+      persistedToDb = true;
 
       await supabase.from("incident_locations").insert({
         incident_id: incidentId,
-        formatted_address: formattedAddress,
-        landmark: landmark || null,
-        city: city || null,
+        formatted_address: parsed.data.locationText,
       });
 
-      let sourceId: string | null = null;
-      if (citations.length > 0) {
-        const primary = citations[0];
-        const { data: srcRow } = await supabase
+      let primarySourceId: string | null = null;
+      if (research.citations.length > 0) {
+        const { data: insertedSources } = await supabase
           .from("evidence_sources")
-          .insert({
-            incident_id: incidentId,
-            source_type: sourceUrl ? "citizen_link" : "olostep_search",
-            url: primary.url ?? sourceUrl ?? null,
-            title: primary.title ?? null,
-            raw_excerpt: primary.snippet ?? null,
-            reliability_score: 0.75,
-          })
-          .select("id")
-          .single();
-        sourceId = (srcRow?.id as string) ?? null;
+          .insert(
+            research.citations.map((c) => ({
+              incident_id: incidentId,
+              source_type: c.sourceType,
+              url: c.url,
+              domain: c.domain,
+              title: c.title,
+              raw_excerpt: c.excerpt,
+              reliability_score: 0.75,
+            }))
+          )
+          .select("id");
+
+        if (insertedSources && insertedSources.length > 0) {
+          primarySourceId = insertedSources[0].id as string;
+        }
       }
 
       await supabase.from("evidence_items").insert({
         incident_id: incidentId,
-        source_id: sourceId,
+        source_id: primarySourceId,
         evidence_stage: "initial_report",
-        media_type: sourceUrl ? "web_snapshot" : "text_claim",
-        extracted_claims: assessment.extractedClaims,
-        verification_status: citations.length > 0 ? "corroborated" : "pending",
+        media_type: parsed.data.referenceUrl ? "web_snapshot" : "text_claim",
+        extracted_claims: verification.extractedClaims,
+        verification_status: research.citations.length > 0 ? "corroborated" : "pending",
       });
 
       const { data: runRow } = await supabase
         .from("agent_runs")
         .insert({
           incident_id: incidentId,
-          provider: assessment.provider,
+          provider: verification.provider,
           model_name:
-            assessment.provider === "groq"
+            verification.provider === "groq"
               ? process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile"
               : "offline-mock-v1",
           run_purpose: "initial_verification",
-          structured_output: assessment,
-          confidence_score: assessment.confidenceScore,
+          structured_output: verification,
+          confidence_score: verification.confidenceScore,
         })
         .select("id")
         .single();
@@ -157,12 +134,12 @@ export async function submitDiscoverIncident(
       await supabase.from("proposed_actions").insert({
         incident_id: incidentId,
         agent_run_id: (runRow?.id as string) ?? null,
-        action_type: assessment.recommendedAction,
-        rationale: assessment.summary,
+        action_type: verification.recommendedAction,
+        rationale: verification.summary,
         action_payload: {
-          extractedClaims: assessment.extractedClaims,
-          contradictions: assessment.contradictions,
-          confidenceScore: assessment.confidenceScore,
+          extractedClaims: verification.extractedClaims,
+          contradictions: verification.contradictions,
+          confidenceScore: verification.confidenceScore,
         },
         status: "pending_approval",
       });
@@ -173,44 +150,34 @@ export async function submitDiscoverIncident(
         entity_id: incidentId,
         action: "incident_discovered_and_assessed",
         after_state: {
-          status: "investigating",
-          provider: assessment.provider,
-          recommendedAction: assessment.recommendedAction,
+          status: "coordinating",
+          researchProvider: research.provider,
+          reasoningProvider: verification.provider,
+          recommendedAction: verification.recommendedAction,
         },
       });
-
-      revalidatePath("/discover");
-      revalidatePath("/incidents");
-      revalidatePath("/dashboard");
-
-      return {
-        status: "success",
-        incidentId,
-        message: `Saved to Supabase PostgreSQL (${incidentId.slice(0, 8)}…) — ${assessment.summary}`,
-      };
     }
   }
 
-  const created = addInMemoryIncident({
-    title,
-    description,
-    category,
-    severity,
-    formattedAddress,
-    landmark: landmark || undefined,
-    city: city || undefined,
-    sourceUrl: sourceUrl || undefined,
-    assessmentSummary: assessment.summary,
-    recommendedAction: assessment.recommendedAction,
-  });
-
   revalidatePath("/discover");
-  revalidatePath("/incidents");
-  revalidatePath("/dashboard");
 
   return {
-    status: "success",
-    incidentId: created.id,
-    message: `Incident ${created.id} logged in fallback memory (${assessment.summary})`,
+    ok: true,
+    result: {
+      incidentId,
+      persistedToDb,
+      status: "coordinating",
+      researchProvider: research.provider,
+      reasoningProvider: verification.provider,
+      citationsCount: research.citations.length,
+      recommendedAction: verification.recommendedAction,
+      confidenceScore: verification.confidenceScore,
+      summary: verification.summary,
+      resolutionGatePreview: canTransitionToResolved({
+        currentStatus: "coordinating",
+        hasVerifiedProofOfResolution: false,
+        hasHumanApproval: false,
+      }),
+    },
   };
 }
