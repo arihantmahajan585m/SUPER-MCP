@@ -1,0 +1,15 @@
+# Exclude real secret files from Cursor indexing
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Keep .env.example indexed so agents know expected env var names
+!.env.example
+
+# Heavy build & dependency directories
+node_modules/
+.next/
+out/
+build/

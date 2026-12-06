@@ -1,0 +1,21 @@
+---
+description: Core architectural, security, zero-cost, and documentation rules for GROUNDPULSE AI
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# GROUNDPULSE AI Workspace Rules
+
+- **Source of Truth:** Read `AGENTS.md` and `docs/DEVELOPMENT_STATUS.md` before starting any task. Do not ask the user to repeat project background.
+- **Proof of Resolution:** Never implement logic that allows an AI agent or unverified user input to automatically mark an incident `resolved` without supporting post-fix evidence and human approval.
+- **Repository Preservation:** Inspect existing files before editing. Never delete or re-scaffold the Next.js app. Avoid unnecessary package installations.
+- **Zero-Cost Policy:** Default to free tiers, local mocks/adapters, and open-source tools. Never introduce paid services or paid trials without explicit approval.
+- **Honest Status Reporting:** Strictly separate Planned, Implemented, Tested, and Blocked functionality. Never claim an API integration works without a verified test.
+- **Security & Secrets:**
+  - Never hardcode secrets or write fake credentials into `.env.local` or `.env.example`.
+  - Keep all sponsor and service-role keys strictly server-side.
+  - Enforce SSRF checks on all user-submitted URLs before passing them to Olostep or fetch utilities.
+- **Architecture:**
+  - Use TypeScript, Next.js App Router, Tailwind CSS, and Supabase (PostgreSQL + Auth + RLS).
+  - Wrap every external sponsor API behind a clean TypeScript adapter interface so core logic remains vendor-agnostic.
+  - Keep React components focused on presentation; place domain logic and validation in `src/lib/`.
