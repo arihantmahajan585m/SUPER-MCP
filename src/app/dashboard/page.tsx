@@ -3,6 +3,8 @@ import { supabaseRestSelect } from "@/lib/supabase/admin";
 
 
 
+export const instant = false;
+
 export default async function DashboardPage() {
   const [incidentsRes, runsRes, actionsRes, logsRes] = await Promise.all([
     supabaseRestSelect<{ id: string; status: string; title: string; created_at: string }>(
@@ -106,3 +108,4 @@ export default async function DashboardPage() {
     </main>
   );
 }
+

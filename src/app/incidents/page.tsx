@@ -7,6 +7,8 @@ import {
 
 
 
+export const instant = false;
+
 export default async function IncidentsPage() {
   const { incidents, locations, actions, evidence, error } = await getLiveIncidentsFeed();
 
@@ -179,3 +181,4 @@ export default async function IncidentsPage() {
     </main>
   );
 }
+
