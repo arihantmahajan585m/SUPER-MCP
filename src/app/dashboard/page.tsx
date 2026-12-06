@@ -56,9 +56,9 @@ async function DashboardContent() {
       : null;
 
   return (
-    <main className="grid gap-8 lg:grid-cols-12 items-start">
+    <main className="grid gap-8 @3xl:grid-cols-12 items-start">
       {/* Left Main Briefing Column (matching reference screenshot) */}
-      <section className="lg:col-span-7 space-y-6 pt-2">
+      <section className="@3xl:col-span-7 space-y-6 pt-2">
         <div className="space-y-4">
           <h1 className="font-editorial text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl sm:leading-[1.08]">
             Civic problems get closed without proof.
@@ -135,7 +135,7 @@ async function DashboardContent() {
       </section>
 
       {/* Right Column: IN FORCE · CIVIC TRUTH LEDGER */}
-      <aside className="lg:col-span-5">
+      <aside className="@3xl:col-span-5">
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-stone-100 pb-3">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">

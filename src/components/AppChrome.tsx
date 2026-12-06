@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
-import { AstraChatbot } from "@/components/AstraChatbot";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { AstraLauncher, AstraSidebarPanel } from "@/components/AstraChatbot";
 
 const PIPELINE_NAV = [
   { href: "/dashboard", label: "Room", icon: "⌂" },
@@ -76,6 +76,8 @@ function getTermsServerSnapshot() {
 export function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isWelcome = pathname === "/";
+  const [astraOpen, setAstraOpen] = useState(false);
+
   const termsAccepted = useSyncExternalStore(
     subscribeTerms,
     getTermsSnapshot,
@@ -85,8 +87,18 @@ export function AppChrome({ children }: { children: ReactNode }) {
   if (isWelcome) {
     return (
       <div className="min-h-screen bg-[#F8F6F1] text-stone-900">
-        {children}
-        <AstraChatbot />
+        <div className="flex min-h-screen flex-col lg:flex-row">
+          <div className="min-w-0 flex-1">{children}</div>
+          {astraOpen && (
+            <aside
+              aria-label="Astra RAG Right Sidebar"
+              className="w-full shrink-0 border-t lg:border-t-0 lg:border-l border-stone-200 bg-[#F8F6F1] p-4 lg:w-[380px] lg:sticky lg:top-0 lg:h-screen"
+            >
+              <AstraSidebarPanel onClose={() => setAstraOpen(false)} />
+            </aside>
+          )}
+        </div>
+        <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
       </div>
     );
   }
@@ -132,6 +144,19 @@ export function AppChrome({ children }: { children: ReactNode }) {
               </span>
               <span>Proof Locked</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setAstraOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                astraOpen
+                  ? "border-amber-700 bg-amber-800 text-white"
+                  : "border-amber-300 bg-amber-50 text-amber-900 hover:border-amber-500"
+              }`}
+            >
+              <span>✦</span>
+              <span>{astraOpen ? "Hide Astra" : "Ask Astra"}</span>
+            </button>
 
             <Link
               href="/"
@@ -202,9 +227,9 @@ export function AppChrome({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      {/* Main Split Shell: Left Sidebar + Right Content */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-6 sm:px-6">
-        <aside className="hidden lg:flex w-60 shrink-0 flex-col justify-between">
+      {/* Main 3-Pane Flex Shell: Left Sidebar + Center Workspace + Docked Right Astra Sidebar */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row gap-6 px-4 py-6 sm:px-6">
+        <aside className="hidden lg:flex w-56 shrink-0 flex-col justify-between">
           <div className="space-y-6">
             <div>
               <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
@@ -257,7 +282,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          {/* Bottom Sidebar Cards matching reference screenshot */}
           <div className="space-y-3 pt-6">
             <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs">
               <div className="flex items-center gap-2.5">
@@ -289,7 +313,18 @@ export function AppChrome({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1 pb-12">{children}</div>
+        {/* Main Center Workspace (automatically resizes when right sidebar opens) */}
+        <div className="@container min-w-0 flex-1 pb-12">{children}</div>
+
+        {/* Docked Right Sidebar for Astra RAG Chatbot — zero overlap! */}
+        {astraOpen && (
+          <aside
+            aria-label="Astra RAG Right Sidebar"
+            className="order-first lg:order-last w-full lg:w-[350px] xl:w-[370px] shrink-0 h-[500px] lg:sticky lg:top-[116px] lg:h-[calc(100vh-154px)]"
+          >
+            <AstraSidebarPanel onClose={() => setAstraOpen(false)} />
+          </aside>
+        )}
       </div>
 
       {/* Bottom Status Telemetry Bar */}
@@ -308,12 +343,14 @@ export function AppChrome({ children }: { children: ReactNode }) {
             <span className="text-sky-700">Governance Gate: Armed</span>
             <span className="text-emerald-700">SSRF Guard: Active</span>
             <span className="text-amber-800">6 Stages Live</span>
-            <span className="text-stone-700">Astra RAG: Ready</span>
+            <span className="text-stone-700">
+              Astra RAG: {astraOpen ? "Docked Right" : "Standby"}
+            </span>
           </div>
         </div>
       </footer>
 
-      <AstraChatbot />
+      <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
     </div>
   );
 }
