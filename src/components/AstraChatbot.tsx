@@ -36,7 +36,7 @@ export function AstraLauncher({
   if (open) return null;
 
   return (
-    <div className="fixed bottom-11 right-5 z-40">
+    <div className="fixed bottom-5 right-5 z-40">
       <button
         type="button"
         onClick={onToggle}

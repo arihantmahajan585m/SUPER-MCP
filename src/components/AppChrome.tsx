@@ -314,38 +314,114 @@ export function AppChrome({ children }: { children: ReactNode }) {
         </aside>
 
         {/* Main Center Workspace (automatically resizes when right sidebar opens) */}
-        <div className="@container min-w-0 flex-1 pb-12">{children}</div>
+        <div className="@container min-w-0 flex-1">{children}</div>
 
         {/* Docked Right Sidebar for Astra RAG Chatbot — zero overlap! */}
         {astraOpen && (
           <aside
             aria-label="Astra RAG Right Sidebar"
-            className="order-first lg:order-last w-full lg:w-[350px] xl:w-[370px] shrink-0 h-[500px] lg:sticky lg:top-[116px] lg:h-[calc(100vh-154px)]"
+            className="order-first lg:order-last w-full lg:w-[350px] xl:w-[370px] shrink-0 h-[500px] lg:sticky lg:top-[116px] lg:h-[calc(100vh-140px)]"
           >
             <AstraSidebarPanel onClose={() => setAstraOpen(false)} />
           </aside>
         )}
       </div>
 
-      {/* Bottom Status Telemetry Bar */}
-      <footer className="sticky bottom-0 z-30 border-t border-stone-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-1.5 text-[10px] font-mono text-stone-500 sm:px-6">
-          <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            <span className="font-semibold text-stone-800">
-              Proof-of-Resolution Engine Active
-            </span>
-            <span className="hidden sm:inline text-stone-400">
-              | Two-Lock Closure Enforcement Enabled
-            </span>
+      {/* White Background Platform Footer */}
+      <footer className="mt-auto border-t border-stone-200 bg-white text-stone-700">
+        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
+            {/* Brand & Mission */}
+            <div className="lg:col-span-5 space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <SuperMcpMark warm />
+                <div>
+                  <div className="font-editorial text-base font-semibold text-stone-900">
+                    SUPER-MCP
+                  </div>
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-stone-500">
+                    Discover · Investigate · Verify · Resolve
+                  </div>
+                </div>
+              </div>
+              <p className="max-w-md text-xs leading-relaxed text-stone-500">
+                Evidence-verified civic issue resolution platform. No incident closes on unverified
+                claims—every closure requires human approval plus corroborated Proof of Resolution.
+              </p>
+            </div>
+
+            {/* Workspace Navigation */}
+            <div className="lg:col-span-3 space-y-2">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                Platform Modules
+              </div>
+              <ul className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-xs">
+                <li>
+                  <Link href="/dashboard" className="text-stone-600 hover:text-stone-950">
+                    Command Room
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/discover" className="text-stone-600 hover:text-stone-950">
+                    Ingest Hazard
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/incidents" className="text-stone-600 hover:text-stone-950">
+                    Governance Gate
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/trace" className="text-stone-600 hover:text-stone-950">
+                    Agent Trace
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/board" className="text-stone-600 hover:text-stone-950">
+                    Tracker Board
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/" className="text-stone-600 hover:text-stone-950">
+                    Welcome & Terms
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Active Guardrails & Telemetry */}
+            <div className="lg:col-span-4 space-y-2.5">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                Active Governance Guarantees
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  Two-Lock Proof Enforced
+                </span>
+                <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-1 text-stone-700">
+                  SSRF Guard Active
+                </span>
+                <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-1 text-stone-700">
+                  PostgreSQL Audit Trail
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAstraOpen((prev) => !prev)}
+                  className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-900 transition hover:border-amber-500 cursor-pointer"
+                >
+                  ✦ Astra RAG: {astraOpen ? "Open" : "Launch"}
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="hidden md:flex items-center gap-4">
-            <span className="text-sky-700">Governance Gate: Armed</span>
-            <span className="text-emerald-700">SSRF Guard: Active</span>
-            <span className="text-amber-800">6 Stages Live</span>
-            <span className="text-stone-700">
-              Astra RAG: {astraOpen ? "Docked Right" : "Standby"}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-[11px] font-mono text-stone-500">
+            <span>
+              © 2026 SUPER-MCP Platform · Evidence-Verified Civic Resolution · National Hackathon
+              Prototype
             </span>
+            <span>Olostep Research · AI Critic · Supabase RLS · Astra RAG</span>
           </div>
         </div>
       </footer>
