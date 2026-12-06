@@ -83,6 +83,7 @@ function DiscoverInner() {
 
   const [state, setState] = useState<DiscoverActionState>(initialState);
   const [isPending, setIsPending] = useState(false);
+  const [showExecution, setShowExecution] = useState(false);
   const [activeStep, setActiveStep] = useState<number | null>(null);
   const [stepStatuses, setStepStatuses] = useState<PipelineStepStatus[]>(INITIAL_STEP_STATUSES);
 
@@ -109,6 +110,13 @@ function DiscoverInner() {
     setLocationText(preset.locationText);
     setDescription(preset.description);
     setReferenceUrl(preset.referenceUrl);
+  }
+
+  function returnToReport() {
+    setShowExecution(false);
+    setState(initialState);
+    setStepStatuses([...INITIAL_STEP_STATUSES]);
+    setActiveStep(null);
   }
 
   async function handleFileChange(file: File | undefined) {
@@ -151,10 +159,11 @@ function DiscoverInner() {
 
     const formData = new FormData(event.currentTarget);
     setState(initialState);
-    setStepStatuses([...INITIAL_STEP_STATUSES]);
-    setActiveStep(null);
+    setStepStatuses(["running", "ready", "ready", "ready", "waiting"]);
+    setActiveStep(1);
     setIsPending(true);
-    let currentStep: number | null = null;
+    setShowExecution(true);
+    let currentStep: number | null = 1;
     let receivedResult = false;
 
     const updateStep = (step: number, status: PipelineStepStatus) => {
@@ -195,6 +204,13 @@ function DiscoverInner() {
           error: payload.error ?? "Could not start the verification pipeline.",
           fieldErrors: payload.fieldErrors,
         });
+        if (payload.fieldErrors) {
+          setShowExecution(false);
+          setStepStatuses([...INITIAL_STEP_STATUSES]);
+          setActiveStep(null);
+        } else if (currentStep !== null) {
+          updateStep(currentStep, "failed");
+        }
         return;
       }
 
@@ -245,12 +261,16 @@ function DiscoverInner() {
             Ingest · Stage 01–03
           </p>
           <h1 className="font-editorial mt-1 text-3xl font-medium tracking-tight text-stone-900">
-            Report & Corroborate Hazard
+            {showExecution ? "Verification Run" : "Report & Corroborate Hazard"}
           </h1>
           <p className="mt-1 max-w-2xl text-xs text-stone-600">
-            Submit structured hazard details, optional photo/PDF evidence (SHA-256 hashed in private
-            Supabase Storage), and public URLs. Every report passes SSRF validation, Olostep
-            corroboration, and AI claim extraction.
+            {showExecution
+              ? isPending
+                ? "Follow each stage as your report is validated, researched, analyzed, and saved."
+                : state.ok
+                  ? "Verification is complete. Your report is queued for human review."
+                  : "Review the failed step, then return to the report to make changes or try again."
+              : "Submit structured hazard details, optional photo/PDF evidence (SHA-256 hashed in private Supabase Storage), and public URLs. Every report passes SSRF validation, Olostep corroboration, and AI claim extraction."}
           </p>
         </div>
 
@@ -264,6 +284,7 @@ function DiscoverInner() {
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left: Intake Form */}
+        {!showExecution && (
         <section className="lg:col-span-7 space-y-4">
           <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -483,36 +504,60 @@ function DiscoverInner() {
             </div>
           </form>
         </section>
+        )}
 
         {/* Right: Pipeline Status & Output Dossier */}
-        <section className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-3">
+        <section className={`${showExecution ? "lg:col-span-12" : "lg:col-span-5"} space-y-4`}>
+          <div className={`rounded-2xl border border-stone-200 bg-white shadow-2xs ${
+            showExecution ? "space-y-4 p-6 sm:p-8" : "space-y-3 p-5"
+          }`}>
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
                 Verification Pipeline
               </span>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
-                  isPending
-                    ? "border-amber-200 bg-amber-50 text-amber-900"
+              <div className="flex items-center gap-2">
+                {showExecution && !isPending && (
+                  <button
+                    type="button"
+                    onClick={returnToReport}
+                    className="rounded-full border border-stone-300 bg-white px-3 py-1.5 font-mono text-[10px] font-medium text-stone-700 transition hover:border-stone-500 hover:text-stone-900"
+                  >
+                    ← Back to report
+                  </button>
+                )}
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
+                    isPending
+                      ? "border-amber-200 bg-amber-50 text-amber-900"
+                      : state.ok
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : state.error
+                          ? "border-rose-200 bg-rose-50 text-rose-800"
+                          : "border-stone-200 bg-[#FAF9F6] text-stone-700"
+                  }`}
+                >
+                  {isPending
+                    ? `STEP ${String(activeStep ?? 1).padStart(2, "0")} / 04`
                     : state.ok
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      ? "AWAITING HUMAN GATE"
                       : state.error
-                        ? "border-rose-200 bg-rose-50 text-rose-800"
-                        : "border-stone-200 bg-[#FAF9F6] text-stone-700"
-                }`}
-              >
-                {isPending
-                  ? `STEP ${String(activeStep ?? 1).padStart(2, "0")} / 04`
-                  : state.ok
-                    ? "AWAITING HUMAN GATE"
-                    : state.error
-                      ? "NEEDS ATTENTION"
-                      : "STANDBY"}
-              </span>
+                        ? "NEEDS ATTENTION"
+                        : "STANDBY"}
+                </span>
+              </div>
             </div>
 
-            <ol className="space-y-2 text-xs">
+            {showExecution && state.error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"
+              >
+                <span className="font-mono font-semibold uppercase">Verification error: </span>
+                {state.error}
+              </div>
+            )}
+
+            <ol className={`space-y-2 ${showExecution ? "text-sm" : "text-xs"}`} aria-live="polite">
               {PIPELINE_STEPS.map(([num, label], index) => {
                 const status = stepStatuses[index];
                 const completed = status === "completed";
@@ -536,7 +581,9 @@ function DiscoverInner() {
                 return (
                   <li
                     key={num}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 transition-colors duration-300 ${
+                    className={`flex items-center justify-between gap-3 rounded-xl border transition-colors duration-300 ${
+                      showExecution ? "px-4 py-3 sm:px-5" : "px-3 py-2"
+                    } ${
                       completed
                         ? "border-emerald-200 bg-emerald-50/80 text-emerald-900"
                         : running
