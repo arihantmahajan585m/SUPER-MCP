@@ -73,10 +73,10 @@ export default function DiscoverPage() {
   return (
     <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 space-y-8">
       {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-800 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-800/90 pb-6">
         <div className="space-y-1.5">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
-            01 / Intake & Live Verification
+          <p className="font-mono text-[11px] uppercase tracking-widest text-sky-400">
+            02 / Intake & Live Verification
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
             Discover & Corroborate Hazard
@@ -90,7 +90,7 @@ export default function DiscoverPage() {
 
         <Link
           href="/incidents"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-white hover:text-white"
+          className="rounded-full border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-300 transition hover:border-amber-400 hover:bg-amber-500/20"
         >
           Open Governance Queue →
         </Link>
@@ -99,13 +99,13 @@ export default function DiscoverPage() {
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left: Intake Form */}
         <section className="lg:col-span-7 space-y-5">
-          {/* Judge Demo Presets */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-4">
+          {/* Quick Demo Presets */}
+          <div className="rounded-2xl border border-sky-500/25 bg-[#0B101B] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-sky-300">
                 Quick Demo Scenarios
               </span>
-              <span className="font-mono text-[10px] text-zinc-500">
+              <span className="font-mono text-[10px] text-zinc-400">
                 1-Click Populate for Live Pitch
               </span>
             </div>
@@ -115,7 +115,7 @@ export default function DiscoverPage() {
                   key={preset.label}
                   type="button"
                   onClick={() => loadPreset(preset)}
-                  className="rounded-full border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white hover:bg-white hover:text-black cursor-pointer"
+                  className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:border-sky-400 hover:bg-sky-400 hover:text-zinc-950 cursor-pointer"
                 >
                   + {preset.label}
                 </button>
@@ -125,10 +125,13 @@ export default function DiscoverPage() {
 
           <form
             action={formAction}
-            className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-6 space-y-5"
+            className="rounded-2xl border border-zinc-800 bg-[#0B101B] p-6 space-y-5"
           >
             <div>
-              <label htmlFor="title" className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
+              <label
+                htmlFor="title"
+                className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+              >
                 Issue Title
               </label>
               <input
@@ -138,10 +141,10 @@ export default function DiscoverPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Collapsed storm drain cover near main crosswalk"
-                className="mt-2 w-full rounded-xl border border-zinc-800 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-white focus:outline-none"
+                className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
               />
               {state.fieldErrors?.title && (
-                <p className="mt-1.5 font-mono text-xs text-zinc-200 underline decoration-zinc-500">
+                <p className="mt-1.5 font-mono text-xs text-rose-400">
                   {state.fieldErrors.title[0]}
                 </p>
               )}
@@ -149,7 +152,10 @@ export default function DiscoverPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="category" className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
+                <label
+                  htmlFor="category"
+                  className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                >
                   Hazard Category
                 </label>
                 <select
@@ -157,7 +163,7 @@ export default function DiscoverPage() {
                   name="category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ProblemCategory)}
-                  className="mt-2 w-full rounded-xl border border-zinc-800 bg-black px-3.5 py-2.5 text-sm text-white focus:border-white focus:outline-none"
+                  className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
                 >
                   {PROBLEM_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat} className="bg-zinc-950 text-white">
@@ -168,7 +174,10 @@ export default function DiscoverPage() {
               </div>
 
               <div>
-                <label htmlFor="locationText" className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
+                <label
+                  htmlFor="locationText"
+                  className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                >
                   Location / Landmark
                 </label>
                 <input
@@ -178,10 +187,10 @@ export default function DiscoverPage() {
                   value={locationText}
                   onChange={(e) => setLocationText(e.target.value)}
                   placeholder="Street, ward, or landmark"
-                  className="mt-2 w-full rounded-xl border border-zinc-800 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-white focus:outline-none"
+                  className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
                 />
                 {state.fieldErrors?.locationText && (
-                  <p className="mt-1.5 font-mono text-xs text-zinc-200 underline decoration-zinc-500">
+                  <p className="mt-1.5 font-mono text-xs text-rose-400">
                     {state.fieldErrors.locationText[0]}
                   </p>
                 )}
@@ -189,7 +198,10 @@ export default function DiscoverPage() {
             </div>
 
             <div>
-              <label htmlFor="description" className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
+              <label
+                htmlFor="description"
+                className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+              >
                 Hazard Description & Observed Impact
               </label>
               <textarea
@@ -200,10 +212,10 @@ export default function DiscoverPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe physical damage, duration, safety risk, and visible landmarks..."
-                className="mt-2 w-full rounded-xl border border-zinc-800 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-white focus:outline-none"
+                className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
               />
               {state.fieldErrors?.description && (
-                <p className="mt-1.5 font-mono text-xs text-zinc-200 underline decoration-zinc-500">
+                <p className="mt-1.5 font-mono text-xs text-rose-400">
                   {state.fieldErrors.description[0]}
                 </p>
               )}
@@ -211,10 +223,13 @@ export default function DiscoverPage() {
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="referenceUrl" className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
+                <label
+                  htmlFor="referenceUrl"
+                  className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                >
                   Public Reference URL (Optional)
                 </label>
-                <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
                   SSRF GUARD ACTIVE
                 </span>
               </div>
@@ -224,34 +239,35 @@ export default function DiscoverPage() {
                 value={referenceUrl}
                 onChange={(e) => setReferenceUrl(e.target.value)}
                 placeholder="https://example.org/civic-notice"
-                className="mt-2 w-full rounded-xl border border-zinc-800 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-white focus:outline-none"
+                className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
               />
               <p className="mt-1.5 text-[11px] text-zinc-500">
                 Only public HTTP/HTTPS URLs on ports 80/443 are permitted. Private IPs, localhost,
                 and metadata endpoints are rejected.
               </p>
               {state.fieldErrors?.referenceUrl && (
-                <p className="mt-1.5 font-mono text-xs text-zinc-200 underline decoration-zinc-500">
+                <p className="mt-1.5 font-mono text-xs text-rose-400">
                   {state.fieldErrors.referenceUrl[0]}
                 </p>
               )}
             </div>
 
             {state.error && (
-              <div className="rounded-xl border border-zinc-500 bg-zinc-950 p-3.5 text-xs text-white">
-                <span className="font-mono uppercase text-zinc-400">Validation / Error: </span>
+              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3.5 text-xs text-rose-200">
+                <span className="font-mono uppercase text-rose-400">Validation / Error: </span>
                 {state.error}
               </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-              <span className="font-mono text-[11px] text-zinc-500">
-                Target state after intake: <strong className="text-zinc-200">COORDINATING</strong>
+              <span className="font-mono text-[11px] text-zinc-400">
+                Target state after intake:{" "}
+                <strong className="text-amber-300">COORDINATING</strong>
               </span>
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-6 py-2.5 text-xs font-semibold text-zinc-950 shadow-sm transition hover:from-emerald-400 hover:to-teal-300 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 {isPending ? "Running Research & AI Critic..." : "Submit & Run Verification →"}
               </button>
@@ -261,13 +277,20 @@ export default function DiscoverPage() {
 
         {/* Right: Live Verification Pipeline & Dossier */}
         <section className="lg:col-span-5 space-y-5">
-          {/* Pipeline Spec Card */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-5 space-y-3">
+          <div className="rounded-2xl border border-zinc-800 bg-[#0B101B] p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-zinc-300">
+              <span className="font-mono text-xs uppercase tracking-wider text-zinc-200">
                 Verification Pipeline
               </span>
-              <span className="font-mono text-[11px] text-zinc-400">
+              <span
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] ${
+                  isPending
+                    ? "bg-sky-500/20 text-sky-300 animate-pulse"
+                    : state.ok
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-zinc-900 text-zinc-400"
+                }`}
+              >
                 {isPending ? "EXECUTING" : state.ok ? "COMPLETED" : "STANDBY"}
               </span>
             </div>
@@ -282,86 +305,92 @@ export default function DiscoverPage() {
               ].map(([num, label]) => (
                 <li
                   key={num}
-                  className="flex items-center justify-between rounded-xl border border-zinc-800/80 bg-black px-3 py-2"
+                  className="flex items-center justify-between rounded-xl border border-zinc-800/80 bg-zinc-950/90 px-3 py-2"
                 >
                   <span className="text-zinc-300">
-                    <span className="mr-2 font-mono text-zinc-500">{num}</span>
+                    <span className="mr-2 font-mono text-sky-400">{num}</span>
                     {label}
                   </span>
-                  <span className="font-mono text-[10px] text-zinc-400">
-                    {isPending ? "RUNNING..." : state.ok ? "DONE" : "READY"}
+                  <span
+                    className={`font-mono text-[10px] ${
+                      isPending
+                        ? "text-sky-300"
+                        : state.ok
+                        ? "text-emerald-400"
+                        : "text-zinc-500"
+                    }`}
+                  >
+                    {isPending ? "RUNNING..." : state.ok ? "DONE ✓" : "READY"}
                   </span>
                 </li>
               ))}
             </ol>
           </div>
 
-          {/* Live Dossier Output */}
           {state.ok && state.result ? (
-            <div className="rounded-2xl border border-white/30 bg-[#0B0B0D] p-6 space-y-5">
+            <div className="rounded-2xl border border-emerald-500/35 bg-[#0B101B] p-6 space-y-5 shadow-lg shadow-emerald-950/20">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
                 <div>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-400">
                     Verified Intake Dossier
                   </span>
                   <h2 className="text-base font-semibold text-white">
                     Incident Queued for Human Gate
                   </h2>
                 </div>
-                <span className="rounded-full bg-white px-3 py-1 font-mono text-[11px] font-semibold uppercase text-black">
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-semibold uppercase text-amber-300">
                   {state.result.status}
                 </span>
               </div>
 
-              {/* Providers & Confidence */}
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-zinc-800 bg-black p-3">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
                   <div className="font-mono text-[10px] text-zinc-500">PROVIDERS</div>
-                  <div className="mt-1 font-mono text-zinc-200">
+                  <div className="mt-1 font-mono text-sky-300">
                     {state.result.researchProvider} / {state.result.reasoningProvider}
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-black p-3">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
                   <div className="font-mono text-[10px] text-zinc-500">PROPOSED ACTION</div>
-                  <div className="mt-1 font-mono text-white">
+                  <div className="mt-1 font-mono text-emerald-300">
                     {state.result.recommendedAction}
                   </div>
                 </div>
               </div>
 
-              {/* Confidence Meter */}
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
                   <span className="text-zinc-400">AI CONFIDENCE SCORE</span>
-                  <span className="text-white">
+                  <span className="text-emerald-300">
                     {Math.round(state.result.confidenceScore * 100)}%
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
                   <div
-                    className="h-full rounded-full bg-white transition-all"
+                    className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all"
                     style={{ width: `${Math.round(state.result.confidenceScore * 100)}%` }}
                   />
                 </div>
               </div>
 
-              {/* Summary */}
-              <div className="rounded-xl border border-zinc-800 bg-black p-3.5 text-xs leading-relaxed text-zinc-300">
-                <div className="mb-1 font-mono text-[10px] uppercase text-zinc-500">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 text-xs leading-relaxed text-zinc-300">
+                <div className="mb-1 font-mono text-[10px] uppercase text-sky-400">
                   Verification Summary
                 </div>
                 {state.result.summary}
               </div>
 
-              {/* Extracted Claims & Contradictions */}
               <div className="space-y-3 text-xs">
                 <div>
-                  <div className="font-mono text-[10px] uppercase text-zinc-400">
+                  <div className="font-mono text-[10px] uppercase text-emerald-400">
                     Extracted Claims ({state.result.extractedClaims.length})
                   </div>
                   <ul className="mt-1.5 space-y-1 text-zinc-300">
                     {state.result.extractedClaims.map((claim, idx) => (
-                      <li key={idx} className="rounded-lg border border-zinc-800/80 bg-black px-3 py-1.5">
+                      <li
+                        key={idx}
+                        className="rounded-lg border border-zinc-800/80 bg-zinc-950 px-3 py-1.5"
+                      >
                         • {claim}
                       </li>
                     ))}
@@ -369,7 +398,7 @@ export default function DiscoverPage() {
                 </div>
 
                 <div>
-                  <div className="font-mono text-[10px] uppercase text-zinc-400">
+                  <div className="font-mono text-[10px] uppercase text-amber-400">
                     Contradictions Flagged ({state.result.contradictions.length})
                   </div>
                   {state.result.contradictions.length === 0 ? (
@@ -377,9 +406,12 @@ export default function DiscoverPage() {
                       0 source contradictions detected.
                     </p>
                   ) : (
-                    <ul className="mt-1.5 space-y-1 text-zinc-200">
+                    <ul className="mt-1.5 space-y-1 text-amber-200">
                       {state.result.contradictions.map((c, idx) => (
-                        <li key={idx} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5">
+                        <li
+                          key={idx}
+                          className="rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-1.5"
+                        >
                           ! {c}
                         </li>
                       ))}
@@ -389,20 +421,20 @@ export default function DiscoverPage() {
 
                 {state.result.citations.length > 0 && (
                   <div>
-                    <div className="font-mono text-[10px] uppercase text-zinc-400">
+                    <div className="font-mono text-[10px] uppercase text-sky-400">
                       Corroborated Citations ({state.result.citationsCount})
                     </div>
                     <ul className="mt-1.5 space-y-1.5">
                       {state.result.citations.map((cit, idx) => (
                         <li
                           key={idx}
-                          className="rounded-lg border border-zinc-800 bg-black p-2.5 text-[11px]"
+                          className="rounded-lg border border-zinc-800 bg-zinc-950 p-2.5 text-[11px]"
                         >
                           <a
                             href={cit.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium text-white underline underline-offset-4 hover:text-zinc-300"
+                            className="font-medium text-sky-300 underline underline-offset-4 hover:text-sky-200"
                           >
                             {cit.title}
                           </a>
@@ -416,24 +448,23 @@ export default function DiscoverPage() {
                 )}
               </div>
 
-              {/* Resolution Gate Preview */}
-              <div className="rounded-xl border border-dashed border-zinc-600 bg-zinc-950 p-4 text-xs">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 p-4 text-xs">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-amber-400">
                   Proof-of-Resolution Gate Status: LOCKED
                 </div>
-                <p className="mt-1 text-zinc-300">
+                <p className="mt-1 text-amber-100/90">
                   {state.result.resolutionGatePreview.reason}
                 </p>
                 <Link
                   href="/incidents"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black transition hover:bg-zinc-200"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:from-amber-300 hover:to-orange-300"
                 >
                   Approve & Attach Proof in Incidents Queue →
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-zinc-800 bg-[#08080A] p-6 text-center text-xs text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-zinc-800 bg-[#0B101B]/60 p-6 text-center text-xs text-zinc-500">
               Submit a civic hazard on the left (or load a Quick Demo Scenario) to watch live
               corroboration, claim extraction, and governance queuing.
             </div>
