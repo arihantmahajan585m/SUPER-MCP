@@ -14,7 +14,6 @@ const PIPELINE_NAV = [
 
 const EXECUTION_NAV = [
   { href: "/board", label: "Tracker Board", icon: "☷" },
-  { href: "/", label: "Welcome & Terms", icon: "◈" },
 ];
 
 const SUB_AGENTS = [
@@ -159,13 +158,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
               <span>✦</span>
               <span>{astraOpen ? "Hide Astra" : "Ask Astra"}</span>
             </button>
-
-            <Link
-              href="/"
-              className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-[11px] font-medium text-stone-700 transition hover:border-stone-400 hover:text-stone-950"
-            >
-              Terms & Gate
-            </Link>
           </div>
         </div>
 
@@ -366,8 +358,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
               <Link href="/trace" className="hover:text-stone-950">
                 Trace
               </Link>
-              <Link href="/" className="hover:text-stone-950">
-                Terms
+              <Link href="/board" className="hover:text-stone-950">
+                Board
               </Link>
             </nav>
 
