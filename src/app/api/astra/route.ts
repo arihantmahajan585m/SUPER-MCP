@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { retrieveAstraContext, type RagChunk } from "@/lib/rag/astra-retriever";
+import {
+  checkSlidingWindowRateLimit,
+  extractClientIpFromHeaders,
+} from "@/lib/security/rate-limit";
 
 const requestSchema = z.object({
   question: z.string().trim().min(2, "Please enter a question.").max(800),
@@ -55,6 +59,19 @@ function buildOfflineRagAnswer(question: string, chunks: RagChunk[]): string {
 }
 
 export async function POST(req: Request) {
+  const clientIp = extractClientIpFromHeaders(req.headers);
+  const rl = checkSlidingWindowRateLimit({
+    key: `astra:${clientIp}`,
+    limit: 25,
+    windowMs: 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Astra rate limit exceeded. Please pause briefly before asking again." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();

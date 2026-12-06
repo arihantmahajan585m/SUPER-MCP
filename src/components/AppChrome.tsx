@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { AstraLauncher, AstraSidebarPanel } from "@/components/AstraChatbot";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AstraSidebarPanel } from "@/components/AstraChatbot";
 
 const PIPELINE_NAV = [
   { href: "/dashboard", label: "Room", icon: "⌂" },
@@ -77,6 +77,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const isWelcome = pathname === "/";
   const [astraOpen, setAstraOpen] = useState(false);
 
+  useEffect(() => {
+    const handler = () => setAstraOpen((prev) => !prev);
+    window.addEventListener("supermcp-toggle-astra", handler);
+    return () => window.removeEventListener("supermcp-toggle-astra", handler);
+  }, []);
+
   const termsAccepted = useSyncExternalStore(
     subscribeTerms,
     getTermsSnapshot,
@@ -96,9 +102,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
               <AstraSidebarPanel onClose={() => setAstraOpen(false)} />
             </aside>
           )}
-        </div>
-        <div className="fixed bottom-5 right-5 z-40">
-          <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
         </div>
       </div>
     );
@@ -324,13 +327,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
             </aside>
           )}
         </div>
-
-        {/* Floating launcher inside the middle working zone so it sits ABOVE the white footer */}
-        {!astraOpen && (
-          <div className="hidden lg:block absolute bottom-4 right-6 z-30">
-            <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
-          </div>
-        )}
       </div>
 
       {/* 3. FOOTER (Compact Single-Row White Footer) */}
@@ -370,13 +366,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
-
-      {/* Mobile floating Astra launcher */}
-      {!astraOpen && (
-        <div className="lg:hidden fixed bottom-5 right-5 z-40">
-          <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
-        </div>
-      )}
     </div>
   );
 }

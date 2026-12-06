@@ -1,12 +1,13 @@
 ﻿import { Suspense } from "react";
 import { getLiveIncidentsFeed } from "./actions";
 import { IncidentsQueueClient } from "@/components/IncidentsQueueClient";
+import { getAuthenticatedOperator } from "@/lib/supabase/auth";
 
 export const instant = false;
 
 async function IncidentsContent() {
-  const { incidents, locations, actions, evidence, sources, runs, error } =
-    await getLiveIncidentsFeed();
+  const [{ incidents, locations, actions, evidence, sources, runs, reports, error }, operator] =
+    await Promise.all([getLiveIncidentsFeed(), getAuthenticatedOperator()]);
 
   const locationMap: Record<string, string> = {};
   for (const loc of locations) {
@@ -21,6 +22,8 @@ async function IncidentsContent() {
       evidence={evidence}
       sources={sources}
       runs={runs}
+      reports={reports}
+      operator={operator}
       error={error}
     />
   );

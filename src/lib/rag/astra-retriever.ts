@@ -141,54 +141,78 @@ export async function retrieveAstraContext(query: string, topK = 6): Promise<{
     docsIndexed: number;
   };
 }> {
-  const [incidentsRes, locationsRes, actionsRes, evidenceRes, sourcesRes, logsRes] =
-    await Promise.all([
-      supabaseRestSelect<{
-        id: string;
-        title: string;
-        description: string;
-        category: string;
-        status: string;
-        severity: string;
-        created_at: string;
-      }>("incidents", "select=id,title,description,category,status,severity,created_at&order=created_at.desc&limit=30"),
-      supabaseRestSelect<{ incident_id: string; formatted_address: string }>(
-        "incident_locations",
-        "select=incident_id,formatted_address&limit=50"
-      ),
-      supabaseRestSelect<{
-        incident_id: string;
-        action_type: string;
-        rationale: string;
-        status: string;
-      }>("proposed_actions", "select=incident_id,action_type,rationale,status&limit=50"),
-      supabaseRestSelect<{
-        incident_id: string;
-        evidence_stage: string;
-        verification_status: string;
-        extracted_claims: string[] | null;
-      }>(
-        "evidence_items",
-        "select=incident_id,evidence_stage,verification_status,extracted_claims&limit=80"
-      ),
-      supabaseRestSelect<{
-        id: string;
-        incident_id: string;
-        title: string | null;
-        domain: string | null;
-        url: string | null;
-        raw_excerpt: string | null;
-      }>("evidence_sources", "select=id,incident_id,title,domain,url,raw_excerpt&limit=40"),
-      supabaseRestSelect<{
-        id: string;
-        actor_type: string;
-        action: string;
-        entity_table: string;
-        created_at: string;
-      }>("audit_logs", "select=id,actor_type,action,entity_table,created_at&order=created_at.desc&limit=12"),
-    ]);
+  const [
+    incidentsRes,
+    locationsRes,
+    actionsRes,
+    evidenceRes,
+    sourcesRes,
+    logsRes,
+    reportsRes,
+    jobsRes,
+  ] = await Promise.all([
+    supabaseRestSelect<{
+      id: string;
+      title: string;
+      description: string;
+      category: string;
+      status: string;
+      severity: string;
+      created_at: string;
+    }>(
+      "incidents",
+      "select=id,title,description,category,status,severity,created_at&order=created_at.desc&limit=30"
+    ),
+    supabaseRestSelect<{ incident_id: string; formatted_address: string }>(
+      "incident_locations",
+      "select=incident_id,formatted_address&limit=50"
+    ),
+    supabaseRestSelect<{
+      incident_id: string;
+      action_type: string;
+      rationale: string;
+      status: string;
+    }>("proposed_actions", "select=incident_id,action_type,rationale,status&limit=50"),
+    supabaseRestSelect<{
+      incident_id: string;
+      evidence_stage: string;
+      verification_status: string;
+      extracted_claims: string[] | null;
+    }>(
+      "evidence_items",
+      "select=incident_id,evidence_stage,verification_status,extracted_claims&limit=80"
+    ),
+    supabaseRestSelect<{
+      id: string;
+      incident_id: string;
+      title: string | null;
+      domain: string | null;
+      url: string | null;
+      raw_excerpt: string | null;
+    }>("evidence_sources", "select=id,incident_id,title,domain,url,raw_excerpt&limit=40"),
+    supabaseRestSelect<{
+      id: string;
+      actor_type: string;
+      action: string;
+      entity_table: string;
+      created_at: string;
+    }>("audit_logs", "select=id,actor_type,action,entity_table,created_at&order=created_at.desc&limit=12"),
+    supabaseRestSelect<{
+      incident_id: string;
+      public_slug: string;
+      is_published: boolean;
+      published_at: string | null;
+    }>("public_reports", "select=incident_id,public_slug,is_published,published_at&limit=30"),
+    supabaseRestSelect<{
+      id: string;
+      provider: string;
+      job_type: string;
+      status: string;
+    }>("research_jobs", "select=id,provider,job_type,status&limit=20"),
+  ]);
 
   const locMap = new Map(locationsRes.data.map((l) => [l.incident_id, l.formatted_address]));
+  const reportMap = new Map(reportsRes.data.map((r) => [r.incident_id, r]));
 
   const corpus: Omit<RagChunk, "score">[] = [...PLATFORM_KNOWLEDGE_CHUNKS];
 
@@ -201,7 +225,7 @@ export async function retrieveAstraContext(query: string, topK = 6): Promise<{
     sourceType: "live_incident",
     title: "Live Platform Telemetry Snapshot",
     href: "/dashboard",
-    content: `Live Supabase counts: ${totalIncidents} total incidents (${resolvedCount} resolved, ${totalIncidents - resolvedCount} active/coordinating), ${pendingApprovalCount} proposed actions awaiting human approval, ${sourcesRes.data.length} corroborated evidence sources, ${logsRes.data.length} recent audit log events.`,
+    content: `Live Supabase counts: ${totalIncidents} total incidents (${resolvedCount} resolved, ${totalIncidents - resolvedCount} active/coordinating), ${pendingApprovalCount} proposed actions awaiting human approval, ${reportsRes.data.length} published Proof Certificates, ${jobsRes.data.length} research jobs, ${sourcesRes.data.length} corroborated evidence sources, ${logsRes.data.length} recent audit log events.`,
   });
 
   for (const inc of incidentsRes.data) {
@@ -209,6 +233,7 @@ export async function retrieveAstraContext(query: string, topK = 6): Promise<{
     const incActions = actionsRes.data.filter((a) => a.incident_id === inc.id);
     const incEvidence = evidenceRes.data.filter((e) => e.incident_id === inc.id);
     const proofItems = incEvidence.filter((e) => e.evidence_stage === "proof_of_resolution");
+    const pubReport = reportMap.get(inc.id);
 
     const actionSummary = incActions
       .map((a) => `${a.action_type} [${a.status}]: ${a.rationale}`)
@@ -222,8 +247,8 @@ export async function retrieveAstraContext(query: string, topK = 6): Promise<{
       id: `inc-${inc.id}`,
       sourceType: "live_incident",
       title: `Incident: ${inc.title} (${inc.status})`,
-      href: "/incidents",
-      content: `Status: ${inc.status}. Category: ${inc.category}. Location: ${loc}. Created: ${inc.created_at}. Description: ${inc.description}. Proposed Actions: ${actionSummary || "None"}. Proof of Resolution: ${proofSummary || "Not yet recorded (locked)"}.`,
+      href: pubReport?.is_published ? `/reports/${pubReport.public_slug}` : "/incidents",
+      content: `Status: ${inc.status}. Category: ${inc.category}. Location: ${loc}. Created: ${inc.created_at}. Description: ${inc.description}. Proposed Actions: ${actionSummary || "None"}. Proof of Resolution: ${proofSummary || "Not yet recorded (locked)"}.${pubReport?.is_published ? ` Public Certificate: /reports/${pubReport.public_slug}.` : ""}`,
     });
   }
 

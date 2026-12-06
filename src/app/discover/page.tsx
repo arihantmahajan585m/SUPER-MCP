@@ -73,12 +73,55 @@ function DiscoverInner() {
   const [description, setDescription] = useState(matchedPreset?.description ?? "");
   const [referenceUrl, setReferenceUrl] = useState(matchedPreset?.referenceUrl ?? "");
 
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<{
+    name: string;
+    storagePath: string;
+    contentHash: string;
+    mediaType: string;
+  } | null>(null);
+
   function loadPreset(preset: DemoPreset) {
     setTitle(preset.title);
     setCategory(preset.category);
     setLocationText(preset.locationText);
     setDescription(preset.description);
     setReferenceUrl(preset.referenceUrl);
+  }
+
+  async function handleFileChange(file: File | undefined) {
+    if (!file) return;
+    setUploadError(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.set("file", file);
+      fd.set("stage", "initial_report");
+      const res = await fetch("/api/evidence/upload", { method: "POST", body: fd });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        storagePath?: string;
+        contentHash?: string;
+        mediaType?: string;
+      };
+      if (!res.ok || !data.storagePath || !data.contentHash || !data.mediaType) {
+        setUploadError(data.error ?? "Upload failed.");
+        setUploadedFile(null);
+      } else {
+        setUploadedFile({
+          name: file.name,
+          storagePath: data.storagePath,
+          contentHash: data.contentHash,
+          mediaType: data.mediaType,
+        });
+      }
+    } catch {
+      setUploadError("Network error uploading evidence file.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
@@ -93,9 +136,9 @@ function DiscoverInner() {
             Report & Corroborate Hazard
           </h1>
           <p className="mt-1 max-w-2xl text-xs text-stone-600">
-            Submit structured hazard details and an optional public URL. Every report runs SSRF
-            validation, Olostep corroboration, and AI claim extraction before queuing at the human
-            governance gate.
+            Submit structured hazard details, optional photo/PDF evidence (SHA-256 hashed in private
+            Supabase Storage), and public URLs. Every report passes SSRF validation, Olostep
+            corroboration, and AI claim extraction.
           </p>
         </div>
 
@@ -137,6 +180,10 @@ function DiscoverInner() {
             action={formAction}
             className="rounded-2xl border border-stone-200 bg-white p-6 shadow-2xs space-y-4"
           >
+            <input type="hidden" name="storagePath" value={uploadedFile?.storagePath ?? ""} />
+            <input type="hidden" name="contentHash" value={uploadedFile?.contentHash ?? ""} />
+            <input type="hidden" name="mediaType" value={uploadedFile?.mediaType ?? ""} />
+
             <div>
               <label
                 htmlFor="title"
@@ -231,6 +278,45 @@ function DiscoverInner() {
               )}
             </div>
 
+            {/* Private Evidence Upload */}
+            <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="evidenceFile"
+                  className="font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-700"
+                >
+                  Photo / PDF Evidence (Optional · Max 5 MB)
+                </label>
+                <span className="rounded-full border border-stone-200 bg-white px-2 py-0.5 font-mono text-[10px] text-stone-600">
+                  SHA-256 + Magic-Byte Checked
+                </span>
+              </div>
+
+              <input
+                id="evidenceFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                disabled={uploading}
+                onChange={(e) => void handleFileChange(e.target.files?.[0])}
+                className="block w-full text-xs text-stone-600 file:mr-3 file:rounded-full file:border file:border-stone-300 file:bg-white file:px-3 file:py-1 file:text-xs file:font-medium file:text-stone-800 hover:file:border-stone-500"
+              />
+
+              {uploading && (
+                <p className="font-mono text-[11px] text-amber-800">
+                  Validating magic bytes &amp; uploading to private Supabase Storage...
+                </p>
+              )}
+              {uploadError && (
+                <p className="font-mono text-[11px] text-rose-700">{uploadError}</p>
+              )}
+              {uploadedFile && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 font-mono text-[10px] text-emerald-900">
+                  <span>✓ {uploadedFile.name} stored</span>
+                  <span>sha256: {uploadedFile.contentHash.slice(0, 12)}…</span>
+                </div>
+              )}
+            </div>
+
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
@@ -240,7 +326,7 @@ function DiscoverInner() {
                   Public Reference URL (Optional)
                 </label>
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-800">
-                  SSRF Guard Active
+                  SSRF + DNS Guard Active
                 </span>
               </div>
               <input
@@ -252,8 +338,8 @@ function DiscoverInner() {
                 className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
               />
               <p className="mt-1 text-[11px] text-stone-500">
-                Only public HTTP/HTTPS URLs on ports 80/443 are permitted. Private IPs, localhost,
-                and metadata endpoints are blocked.
+                Only public HTTP/HTTPS URLs on ports 80/443 are permitted. Private IPs, obscured
+                notations, credentials, and metadata hosts are blocked.
               </p>
               {state.fieldErrors?.referenceUrl && (
                 <p className="mt-1 font-mono text-xs text-rose-700">
@@ -275,7 +361,7 @@ function DiscoverInner() {
               </span>
               <button
                 type="submit"
-                disabled={isPending}
+                disabled={isPending || uploading}
                 className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:from-amber-900 hover:to-amber-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 {isPending ? "Investigating & Verifying..." : "Submit & Run Verification →"}
@@ -298,8 +384,8 @@ function DiscoverInner() {
 
             <ol className="space-y-2 text-xs">
               {[
-                ["01", "Zod & SSRF URL Sanitization"],
-                ["02", "Olostep Public Web Corroboration"],
+                ["01", "Zod, Magic-Byte & SSRF Sanitization"],
+                ["02", "Olostep Research Job + Idempotency Key"],
                 ["03", "AI Claim & Contradiction Extraction"],
                 ["04", "PostgreSQL Persistence + Audit Log"],
                 ["05", "Human Gate & Proof-of-Resolution Lock"],

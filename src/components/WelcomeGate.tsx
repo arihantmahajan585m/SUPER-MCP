@@ -164,9 +164,18 @@ export function WelcomeGate() {
             </span>
           </div>
 
-          <span className="rounded-full border border-stone-200 bg-white px-3 py-1 font-mono text-[11px] font-medium text-stone-600 shadow-2xs">
-            National Hackathon Prototype
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("supermcp-toggle-astra"))}
+              className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-[11px] font-medium text-amber-900 transition hover:border-amber-500 cursor-pointer"
+            >
+              ✦ Ask Astra
+            </button>
+            <span className="hidden sm:inline-flex rounded-full border border-stone-200 bg-white px-3 py-1 font-mono text-[11px] font-medium text-stone-600 shadow-2xs">
+              National Hackathon Prototype
+            </span>
+          </div>
         </div>
       </header>
 

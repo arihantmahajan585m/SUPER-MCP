@@ -2,120 +2,161 @@
 
 import { revalidatePath } from "next/cache";
 import { canTransitionToResolved, type IncidentStatus } from "@/lib/domain/incident";
-import { supabaseRestInsert, supabaseRestSelect } from "@/lib/supabase/admin";
-import { validatePublicHttpUrl } from "@/lib/validation/ssrf";
+import { resolveAndValidatePublicUrl } from "@/lib/security/dns-ssrf";
+import {
+  getSupabaseAdminClient,
+  supabaseRestInsert,
+  supabaseRestPatch,
+  supabaseRestSelect,
+} from "@/lib/supabase/admin";
+import { getAuthenticatedOperator } from "@/lib/supabase/auth";
 
-function getSupabaseBaseUrl(): string | null {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  if (!raw) return null;
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return raw.replace(/\/+$/, "");
-  }
+export interface GateMutationState {
+  ok: boolean;
+  error?: string;
+  message?: string;
 }
 
-async function supabaseRestPatch(
-  table: string,
-  filterQuery: string,
-  payload: Record<string, unknown>
-): Promise<{ ok: boolean; error?: string }> {
-  const url = getSupabaseBaseUrl();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-
-  if (!url || !serviceKey) {
-    return { ok: false, error: "Missing Supabase credentials" };
-  }
-
-  const headers: Record<string, string> = {
-    apikey: serviceKey,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
-
-  if (!serviceKey.startsWith("sb_secret_")) {
-    headers.Authorization = `Bearer ${serviceKey}`;
-  }
-
-  const res = await fetch(`${url}/rest/v1/${table}?${filterQuery}`, {
-    method: "PATCH",
-    headers,
-    body: JSON.stringify(payload),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    return { ok: false, error: `HTTP ${res.status}: ${await res.text()}` };
-  }
-
-  return { ok: true };
+function buildPublicSlug(title: string, incidentId: string): string {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return `${base || "incident"}-${incidentId.slice(0, 8)}`;
 }
 
-export async function approveProposedAction(formData: FormData): Promise<void> {
+export async function approveProposedAction(
+  _prev: GateMutationState,
+  formData: FormData
+): Promise<GateMutationState> {
+  const operator = await getAuthenticatedOperator();
+  if (!operator || !operator.isModerator) {
+    return {
+      ok: false,
+      error: "Moderator authentication required before approving Governance Gate actions.",
+    };
+  }
+
   const actionId = String(formData.get("actionId") ?? "").trim();
   const incidentId = String(formData.get("incidentId") ?? "").trim();
-  if (!actionId || !incidentId) return;
+  if (!actionId || !incidentId) {
+    return { ok: false, error: "Missing action or incident identifier." };
+  }
 
-  await supabaseRestPatch("proposed_actions", `id=eq.${actionId}`, {
+  const patchRes = await supabaseRestPatch("proposed_actions", `id=eq.${actionId}`, {
     status: "approved",
   });
+  if (!patchRes.ok) {
+    return { ok: false, error: patchRes.error ?? "Failed to update proposed action." };
+  }
 
-  await supabaseRestInsert("approvals", {
+  const { error: approvalErr } = await supabaseRestInsert("approvals", {
     proposed_action_id: actionId,
-    incident_id: incidentId,
+    approver_id: operator.userId,
     decision: "approved",
-    notes: "Approved via operator coordination queue",
+    review_notes: `Approved by ${operator.fullName} (${operator.email}) via Governance Gate`,
   });
 
+  if (approvalErr) {
+    return { ok: false, error: `Approval record failed: ${approvalErr}` };
+  }
+
   await supabaseRestInsert("audit_logs", {
-    actor_type: "human_operator",
+    actor_profile_id: operator.userId,
+    actor_type: "user",
     entity_table: "proposed_actions",
     entity_id: actionId,
     action: "proposed_action_approved",
-    after_state: { status: "approved", incidentId },
+    after_state: { status: "approved", incidentId, approverEmail: operator.email },
   });
 
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
+  revalidatePath("/trace");
+  revalidatePath("/board");
+  return { ok: true, message: "Human Governance Gate approved." };
 }
 
-export async function rejectProposedAction(formData: FormData): Promise<void> {
+export async function rejectProposedAction(
+  _prev: GateMutationState,
+  formData: FormData
+): Promise<GateMutationState> {
+  const operator = await getAuthenticatedOperator();
+  if (!operator || !operator.isModerator) {
+    return {
+      ok: false,
+      error: "Moderator authentication required before rejecting Governance Gate actions.",
+    };
+  }
+
   const actionId = String(formData.get("actionId") ?? "").trim();
   const incidentId = String(formData.get("incidentId") ?? "").trim();
-  const reason = String(formData.get("reason") ?? "").trim() || "Rejected by human operator";
-  if (!actionId || !incidentId) return;
+  const reason =
+    String(formData.get("reason") ?? "").trim() || "Rejected at human governance checkpoint";
+  if (!actionId || !incidentId) {
+    return { ok: false, error: "Missing action or incident identifier." };
+  }
 
-  await supabaseRestPatch("proposed_actions", `id=eq.${actionId}`, {
+  const patchRes = await supabaseRestPatch("proposed_actions", `id=eq.${actionId}`, {
     status: "rejected",
   });
+  if (!patchRes.ok) {
+    return { ok: false, error: patchRes.error ?? "Failed to reject proposed action." };
+  }
 
-  await supabaseRestInsert("approvals", {
+  const { error: approvalErr } = await supabaseRestInsert("approvals", {
     proposed_action_id: actionId,
-    incident_id: incidentId,
+    approver_id: operator.userId,
     decision: "rejected",
-    notes: reason,
+    review_notes: `${reason} (${operator.email})`,
   });
 
+  if (approvalErr) {
+    return { ok: false, error: `Rejection record failed: ${approvalErr}` };
+  }
+
   await supabaseRestInsert("audit_logs", {
-    actor_type: "human_operator",
+    actor_profile_id: operator.userId,
+    actor_type: "user",
     entity_table: "proposed_actions",
     entity_id: actionId,
     action: "proposed_action_rejected",
-    after_state: { status: "rejected", incidentId, reason },
+    after_state: { status: "rejected", incidentId, reason, approverEmail: operator.email },
   });
 
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
+  revalidatePath("/trace");
+  revalidatePath("/board");
+  return { ok: true, message: "Action rejected and logged." };
 }
 
-export async function submitProofAndResolve(formData: FormData): Promise<void> {
+export async function submitProofAndResolve(
+  _prev: GateMutationState,
+  formData: FormData
+): Promise<GateMutationState> {
+  const operator = await getAuthenticatedOperator();
+  if (!operator || !operator.isModerator) {
+    return {
+      ok: false,
+      error: "Moderator authentication required to verify Proof of Resolution.",
+    };
+  }
+
   const incidentId = String(formData.get("incidentId") ?? "").trim();
+  const incidentTitle = String(formData.get("incidentTitle") ?? "Civic Incident").trim();
   const proofNotes = String(formData.get("proofNotes") ?? "").trim();
   const rawProofUrl = String(formData.get("proofUrl") ?? "").trim();
+  const storagePath = String(formData.get("storagePath") ?? "").trim() || null;
+  const contentHash = String(formData.get("contentHash") ?? "").trim() || null;
+  const uploadedMediaType = String(formData.get("mediaType") ?? "").trim();
   const currentStatus = String(formData.get("currentStatus") ?? "coordinating").trim();
   const hasApprovedAction = formData.get("hasApprovedAction") === "true";
 
-  if (!incidentId || !proofNotes) return;
+  if (!incidentId || !proofNotes) {
+    return { ok: false, error: "Post-remediation inspection notes are required." };
+  }
 
   const gate = canTransitionToResolved({
     currentStatus: currentStatus as IncidentStatus,
@@ -124,16 +165,32 @@ export async function submitProofAndResolve(formData: FormData): Promise<void> {
   });
 
   if (!gate.allowed) {
-    return;
+    return { ok: false, error: gate.reason ?? "Resolution gate locked." };
   }
 
   let validatedUrl: string | null = null;
   if (rawProofUrl) {
-    const ssrfCheck = validatePublicHttpUrl(rawProofUrl);
+    const ssrfCheck = await resolveAndValidatePublicUrl(rawProofUrl);
     if (!ssrfCheck.valid || !ssrfCheck.normalizedUrl) {
-      return;
+      return { ok: false, error: ssrfCheck.error ?? "Proof URL blocked by SSRF guard." };
     }
     validatedUrl = ssrfCheck.normalizedUrl;
+  }
+
+  const admin = getSupabaseAdminClient();
+  if (admin && contentHash) {
+    const { data: dup } = await admin
+      .from("evidence_items")
+      .select("id")
+      .eq("evidence_stage", "proof_of_resolution")
+      .eq("content_hash", contentHash)
+      .limit(1);
+    if (dup && dup.length > 0) {
+      return {
+        ok: false,
+        error: "Duplicate proof image rejected: SHA-256 hash already exists on another resolution.",
+      };
+    }
   }
 
   let proofSourceId: string | null = null;
@@ -153,29 +210,91 @@ export async function submitProofAndResolve(formData: FormData): Promise<void> {
     proofSourceId = insertedSource?.[0]?.id ?? null;
   }
 
-  await supabaseRestInsert("evidence_items", {
+  const resolvedMediaType =
+    storagePath && (uploadedMediaType === "image" || uploadedMediaType === "document")
+      ? uploadedMediaType
+      : validatedUrl
+      ? "web_snapshot"
+      : "text_claim";
+
+  const resolvedAt = new Date().toISOString();
+
+  const { error: evErr } = await supabaseRestInsert("evidence_items", {
     incident_id: incidentId,
     source_id: proofSourceId,
+    submitted_by: operator.userId,
     evidence_stage: "proof_of_resolution",
-    media_type: validatedUrl ? "web_snapshot" : "text_claim",
+    media_type: resolvedMediaType,
+    storage_path: storagePath,
+    content_hash: contentHash,
     extracted_claims: validatedUrl ? [proofNotes, `Verified URL: ${validatedUrl}`] : [proofNotes],
     verification_status: "corroborated",
+    captured_at: resolvedAt,
   });
 
-  await supabaseRestPatch("incidents", `id=eq.${incidentId}`, {
+  if (evErr) {
+    return { ok: false, error: `Failed to record Proof of Resolution: ${evErr}` };
+  }
+
+  const patchRes = await supabaseRestPatch("incidents", `id=eq.${incidentId}`, {
     status: "resolved",
+    resolution_verified_at: resolvedAt,
   });
+
+  if (!patchRes.ok) {
+    return { ok: false, error: patchRes.error ?? "Failed to update incident status." };
+  }
+
+  const publicSlug = buildPublicSlug(incidentTitle, incidentId);
+  const summaryMarkdown = [
+    `# Verified Civic Resolution: ${incidentTitle}`,
+    "",
+    `- **Incident ID:** \`${incidentId}\``,
+    `- **Verified At:** ${resolvedAt}`,
+    `- **Approved By:** ${operator.fullName} (${operator.email})`,
+    `- **Post-Remediation Evidence:** ${proofNotes}`,
+    validatedUrl ? `- **Corroborating URL:** ${validatedUrl}` : null,
+    contentHash ? `- **Proof SHA-256 Digest:** \`${contentHash}\`` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  if (admin) {
+    await admin.from("public_reports").upsert(
+      {
+        incident_id: incidentId,
+        public_slug: publicSlug,
+        external_page_url: `/reports/${publicSlug}`,
+        summary_markdown: summaryMarkdown,
+        is_published: true,
+        published_at: resolvedAt,
+      },
+      { onConflict: "incident_id" }
+    );
+  }
 
   await supabaseRestInsert("audit_logs", {
-    actor_type: "human_operator",
+    actor_profile_id: operator.userId,
+    actor_type: "user",
     entity_table: "incidents",
     entity_id: incidentId,
     action: "incident_resolved_with_proof",
-    after_state: { status: "resolved", proofNotes, proofUrl: validatedUrl },
+    after_state: {
+      status: "resolved",
+      proofNotes,
+      proofUrl: validatedUrl,
+      storagePath,
+      contentHash,
+      publicSlug,
+    },
   });
 
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
+  revalidatePath("/trace");
+  revalidatePath("/board");
+  revalidatePath(`/reports/${publicSlug}`);
+  return { ok: true, message: `Incident resolved & certificate published at /reports/${publicSlug}.` };
 }
 
 export interface IncidentRow {
@@ -185,6 +304,7 @@ export interface IncidentRow {
   category: string;
   severity: string;
   status: string;
+  resolution_verified_at?: string | null;
   created_at: string;
 }
 
@@ -211,6 +331,8 @@ export interface EvidenceItemRow {
   incident_id: string;
   evidence_stage: string;
   media_type?: string;
+  storage_path?: string | null;
+  content_hash?: string | null;
   extracted_claims?: string[] | null;
   verification_status: string;
   created_at?: string;
@@ -235,8 +357,14 @@ export interface AgentRunRow {
   created_at: string;
 }
 
+export interface PublicReportRow {
+  incident_id: string;
+  public_slug: string;
+  is_published: boolean;
+}
+
 export async function getLiveIncidentsFeed() {
-  const [incidentsRes, locationsRes, actionsRes, evidenceRes, sourcesRes, runsRes] =
+  const [incidentsRes, locationsRes, actionsRes, evidenceRes, sourcesRes, runsRes, reportsRes] =
     await Promise.all([
       supabaseRestSelect<IncidentRow>("incidents", "select=*&order=created_at.desc&limit=50"),
       supabaseRestSelect<IncidentLocationRow>(
@@ -249,7 +377,7 @@ export async function getLiveIncidentsFeed() {
       ),
       supabaseRestSelect<EvidenceItemRow>(
         "evidence_items",
-        "select=id,incident_id,evidence_stage,media_type,extracted_claims,verification_status,created_at"
+        "select=id,incident_id,evidence_stage,media_type,storage_path,content_hash,extracted_claims,verification_status,created_at"
       ),
       supabaseRestSelect<EvidenceSourceRow>(
         "evidence_sources",
@@ -258,6 +386,10 @@ export async function getLiveIncidentsFeed() {
       supabaseRestSelect<AgentRunRow>(
         "agent_runs",
         "select=id,incident_id,provider,model_name,confidence_score,created_at&order=created_at.desc"
+      ),
+      supabaseRestSelect<PublicReportRow>(
+        "public_reports",
+        "select=incident_id,public_slug,is_published"
       ),
     ]);
 
@@ -268,6 +400,7 @@ export async function getLiveIncidentsFeed() {
     evidence: evidenceRes.data,
     sources: sourcesRes.data,
     runs: runsRes.data,
+    reports: reportsRes.data,
     error: incidentsRes.error,
   };
 }

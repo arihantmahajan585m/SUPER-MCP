@@ -7,27 +7,29 @@
 | Item | Status | Notes |
 | :--- | :--- | :--- |
 | Project directory (`D:\Projects\SUPER-MCP`) | **Created** | Workspace initialized for SUPER-MCP |
-| Permanent documentation & agent rules | **Implemented** | `AGENTS.md`, `README.md`, `docs/*`, `.env.example` committed |
-| Next.js project files & `package.json` | **Implemented** | Next.js 16.5.0 (App Router, TypeScript, Tailwind CSS, ESLint) |
-| Local Next.js server (`npm run dev`) | **Tested** | Verified clean Turbopack startup in 1265ms on `http://localhost:3000` |
+| Permanent documentation & rules | **Implemented** | `AGENTS.md`, `README.md`, `docs/*`, `.env.example` |
+| Next.js project files & `package.json` | **Implemented** | Next.js 16.5.0 (App Router, TypeScript, Tailwind CSS v4, ESLint, Node test runner) |
+| Live Vercel Deployment | **Deployed** | Live at `https://super-mcp.vercel.app/` |
 
 ## 2. Feature & Integration Ledger
 
-### Implemented
-- Permanent project knowledge base, architecture specifications, PostgreSQL schema design, security plan, and `.env.example` template.
-- Next.js 16.5.0 App Router scaffold (TypeScript, Tailwind CSS, ESLint).
+### Implemented & Verified
+- **Welcome Gate & Unified Editorial Shell (`/`):** Ordered `Why SUPER-MCP?` → `How SUPER-MCP Works` → `Terms & Conditions` → `Enter the Platform`, plus the 3-band workspace (`Header` → `Middle Workspace` → `Compact White Footer`).
+- **Authenticated RBAC Governance (`src/lib/supabase/auth.ts`, `src/app/auth/actions.ts`):** Supabase Auth email/password sign-in, citizen registration, demo moderator authentication, and moderator role enforcement on Governance Gate actions (`approvals`, `proposed_actions`, `audit_logs`).
+- **Private Media & Proof Storage (`src/lib/storage/*`, `/api/evidence/upload`, `/api/evidence/view`):** Magic-byte + MIME validation, private Supabase Storage bucket (`incident-evidence`), signed read URLs, and SHA-256 `content_hash` duplicate-proof rejection.
+- **Public Proof Certificates & Monitoring (`/reports/[slug]`, `/api/monitor`, `/trace`, `/board`):** Auto-published `public_reports` certificates upon verified resolution, `research_jobs` idempotency logging, and `monitoring_rules` scheduled rechecks.
+- **Security Hardening & Migrations (`src/lib/validation/ssrf.ts`, `src/lib/security/*`, `supabase/migrations/0001_production_schema_and_rls.sql`):** Hardened SSRF + DNS IP checks, sliding-window rate limiting, 16-table schema with RLS policies, and append-only `audit_logs` trigger.
+- **Astra RAG Assistant (`/api/astra`, `src/lib/rag/astra-retriever.ts`):** Non-overlapping docked right-sidebar RAG chatbot grounded in live Supabase tables and system docs.
+- **Automated CI & Tests (`tests/security-and-domain.test.ts`, `.github/workflows/ci.yml`, `.github/dependabot.yml`):** Automated unit tests (`npm test`), lint, TypeScript check, and production build workflow.
 
-### Planned (Not Yet Implemented)
-- Frontend UI pages and reusable Tailwind components (`Discover`, incident feed, verification timeline, approval dashboard)
-- Zod input validation and SSRF URL sanitization utilities
-- Modular TypeScript adapter interfaces (`src/lib/adapters/*`)
-- Supabase database migrations, Auth integration, and RLS policies
-- Cloudflare Workers / Azure API layer and background queues
-- n8n scheduled monitoring workflows, Keploy API test suite, GitHub Actions CI, Dependabot, and CodeQL
+### Planned / Remaining Future Scale Extensions
+- **Edge Async Workers & Hybrid Vector Search:** Moving research/AI execution to Cloudflare Workers + Cloudflare Queues and upgrading Astra RAG to `pgvector` HNSW + PostGIS geospatial deduplication for 200k-user scale.
+- **Remaining External Sponsor Keys:** `BITSBEE_OPS_API_KEY`, `HOOKS_API_KEY`, `BITSBEE_TREE_API_KEY` (currently unset in `.env.local`).
+- **Keploy & Load Testing:** Automated Keploy API traffic regression and synthetic k6 concurrency benchmarks.
 
 ### External Integrations & Credentials Status
-- **Supabase:** Not connected (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` unset)
-- **Olostep:** Not connected (`OLOSTEP_API_KEY` unset)
-- **Google Gemini:** Not connected (`GEMINI_API_KEY` unset)
-- **Crustdata, Cyberwave, Bitsbee Ops, Hooks, Bitsbee Tree:** Not connected (API keys unset)
-- **Production Deployment:** Not completed
+- **Supabase (DB, Auth, Storage):** Connected (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` configured)
+- **Olostep:** Connected (`OLOSTEP_API_KEY` configured)
+- **Groq (Reasoning & Astra RAG):** Connected (`GROQ_API_KEY` configured)
+- **Crustdata & Cyberwave:** Keys configured (`CRUSTDATA_API_KEY`, `CYBERWAVE_API_KEY`)
+- **Bitsbee Ops, Hooks, Bitsbee Tree:** Not connected (API keys unset)

@@ -1,31 +1,34 @@
 # Development Roadmap
 
-## Phase 0: Environment & Knowledge Base Setup (Current)
-- [x] Create permanent project documentation (`AGENTS.md`, `README.md`, `/docs/*`, `.cursor/rules/*`)
-- [x] Create `.env.example`, `.cursorignore`, and safe `.gitignore` rules
-- [ ] Scaffold Next.js App Router cleanly inside `D:\Projects\SUPER-MCP` and verify `npm run dev` boots without peer dependency errors
+## Phase 0: Environment & Knowledge Base Setup
+- [x] Create permanent project documentation (`AGENTS.md`, `README.md`, `/docs/*`)
+- [x] Create `.env.example` and safe `.gitignore` rules
+- [x] Scaffold Next.js App Router inside `D:\Projects\SUPER-MCP` and verify `npm run dev` and `npm run build`
 
 ## Phase 1: Core Foundation & Data Layer (MVP Core)
-- [ ] Configure Supabase project (free tier) and populate local `.env.local`
-- [ ] Apply initial PostgreSQL schema migrations (`docs/DATABASE_DESIGN.md`) and enable RLS policies
-- [ ] Implement Supabase Auth (citizen and organization member sign-in)
-- [ ] Build Zod validation schemas and SSRF URL validator in `src/lib/validation/`
+- [x] Configure Supabase project and populate local `.env.local`
+- [x] Codify PostgreSQL 16-table schema, RLS policies, and audit immutability trigger (`supabase/migrations/0001_production_schema_and_rls.sql`)
+- [x] Implement Supabase Auth (citizen registration, email/password sign-in, and moderator RBAC checks)
+- [x] Build hardened Zod validation schemas, SSRF URL validator, and DNS IP checks (`src/lib/validation/`, `src/lib/security/`)
 
 ## Phase 2: Incident Discovery & Proof of Resolution UI
-- [ ] Build citizen incident submission workflow (`Discover`) with category, location, and evidence upload
-- [ ] Build incident detail view displaying chronological evidence (`initial_report` vs. `proof_of_resolution`)
-- [ ] Build moderator/coordinator review queue for `proposed_actions` and `approvals`
+- [x] Build Welcome Gate (`/`), Command Room (`/dashboard`), Tracker Board (`/board`), and Agent Trace (`/trace`)
+- [x] Build citizen incident submission workflow (`Discover`) with category, location, and private Supabase Storage file upload
+- [x] Build moderator/coordinator review queue (`/incidents`) for `proposed_actions`, `approvals`, and duplicate-proof-guarded `proof_of_resolution`
+- [x] Publish shareable Proof-of-Resolution Certificates (`/reports/[slug]`)
 
-## Phase 3: Intelligence Adapters (Olostep & Gemini)
-- [ ] Implement `ResearchProvider` adapter interface with offline mock + Olostep live integration
-- [ ] Implement `ReasoningProvider` adapter interface with offline mock + Gemini structured JSON verification
-- [ ] Enforce Proof of Resolution gate requiring post-fix evidence + human approval before `resolved` status
+## Phase 3: Intelligence Adapters, RAG & Monitoring
+- [x] Implement `ResearchProvider` adapter interface with offline mock + Olostep live integration + `research_jobs` tracking
+- [x] Implement `ReasoningProvider` adapter interface with offline mock + Groq structured JSON verification
+- [x] Enforce Two-Lock Proof of Resolution gate requiring post-fix evidence + authenticated human approval before `resolved` status
+- [x] Build Astra RAG assistant (`/api/astra`) docked in right sidebar without overlap
+- [x] Add scheduled monitoring recheck endpoint (`/api/monitor`) for `monitoring_rules`
 
 ## Phase 4: Automation, Testing & Sponsor Extensions
-- [ ] Add Keploy API test suites and GitHub Actions CI (`typecheck`, `lint`, `test`)
-- [ ] Configure Dependabot and CodeQL security scanning
-- [ ] Connect `n8n` scheduled monitoring workflows and remaining sponsor adapters (`Bitsbee Tree`, `Crustdata`, `Cyberwave`, `Hooks`, `Bitsbee Ops`) as credentials are provisioned
+- [x] Add automated security/domain test suite (`npm test`), GitHub Actions CI, and Dependabot configuration
+- [ ] Add Keploy API regression suites and CodeQL scanning
+- [ ] Connect external `n8n` cron trigger and remaining sponsor adapters (`Bitsbee Tree`, `Hooks`, `Bitsbee Ops`) once API keys are provisioned
 
-## Phase 5: Edge Scaling & Production Hardening
+## Phase 5: Edge Scaling & Production Hardening (200k Target)
 - [ ] Move background research/verification pipelines to Cloudflare Workers + Cloudflare Queues
-- [ ] Configure edge caching, rate limiting, and load testing toward the 200,000-user architectural target
+- [ ] Upgrade Astra RAG to `pgvector` HNSW + PostGIS geospatial deduplication and run 200k-user load tests
