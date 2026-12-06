@@ -319,7 +319,10 @@ export function AppChrome({
             </div>
 
             <div className="space-y-2.5 pt-4">
-              <Link href="/access" className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs">
+              <Link
+                href="/access"
+                className="block rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs"
+              >
                 <div className="flex items-center gap-2.5">
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
                     {operatorInitials}
