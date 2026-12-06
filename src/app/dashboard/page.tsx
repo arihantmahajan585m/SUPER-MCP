@@ -1,7 +1,6 @@
 ﻿import Link from "next/link";
 import { supabaseRestSelect } from "@/lib/supabase/admin";
-
-
+import { checkCrustdataContext, checkCyberwaveZone } from "@/lib/adapters/sponsors";
 
 export const instant = false;
 
@@ -26,6 +25,12 @@ export default async function DashboardPage() {
       entity_table: string;
       created_at: string;
     }>("audit_logs", "select=id,actor_type,action,entity_table,created_at&order=created_at.desc&limit=10"),
+  ]);
+
+  const latestTitle = incidentsRes.data[0]?.title ?? "Municipal Utility & Civic Response";
+  const [crustdata, cyberwave] = await Promise.all([
+    checkCrustdataContext(latestTitle),
+    checkCyberwaveZone(latestTitle),
   ]);
 
   const total = incidentsRes.data.length;
@@ -79,6 +84,23 @@ export default async function DashboardPage() {
         </div>
       </section>
 
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-mono">
+            <span className="text-sky-400">CRUSTDATA ENTITY CONTEXT</span>
+            <span className="text-zinc-400">{crustdata.status}</span>
+          </div>
+          <p className="text-xs text-zinc-300">{crustdata.note}</p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-mono">
+            <span className="text-amber-400">CYBERWAVE ZONE TELEMETRY</span>
+            <span className="text-zinc-400">{cyberwave.status}</span>
+          </div>
+          <p className="text-xs text-zinc-300">{cyberwave.note}</p>
+        </div>
+      </section>
+
       <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-zinc-100">
@@ -108,4 +130,3 @@ export default async function DashboardPage() {
     </main>
   );
 }
-
