@@ -341,63 +341,40 @@ export function AppChrome({ children }: { children: ReactNode }) {
         )}
       </div>
 
-      {/* 3. FOOTER (Anchored White Background Band) */}
-      <footer className="shrink-0 z-30 border-t border-stone-200 bg-white text-stone-700">
-        <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            {/* Brand + Mission */}
-            <div className="flex items-center gap-3">
-              <span className="font-editorial text-sm font-semibold text-stone-900">
-                SUPER-MCP
-              </span>
-              <span className="hidden sm:inline text-stone-300">|</span>
-              <span className="text-[11px] text-stone-500">
-                Evidence-Verified Civic Resolution · Human approval &amp; post-remediation proof
-                required before closure.
-              </span>
-            </div>
-
-            {/* Meaningful Module Links & Guardrails */}
-            <div className="flex flex-wrap items-center gap-3 text-[11px]">
-              <nav aria-label="Footer quick links" className="hidden md:flex items-center gap-3 font-medium text-stone-600">
-                <Link href="/dashboard" className="hover:text-stone-950">
-                  Room
-                </Link>
-                <Link href="/discover" className="hover:text-stone-950">
-                  Ingest
-                </Link>
-                <Link href="/incidents" className="hover:text-stone-950">
-                  Governance Gate
-                </Link>
-                <Link href="/trace" className="hover:text-stone-950">
-                  Agent Trace
-                </Link>
-                <Link href="/board" className="hover:text-stone-950">
-                  Tracker Board
-                </Link>
-              </nav>
-
-              <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] text-emerald-800">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Two-Lock Proof Active
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setAstraOpen((prev) => !prev)}
-                className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-[10px] font-medium text-amber-900 transition hover:border-amber-500 cursor-pointer"
-              >
-                ✦ Astra RAG: {astraOpen ? "Open" : "Ask"}
-              </button>
-            </div>
+      {/* 3. FOOTER (Compact Single-Row White Footer) */}
+      <footer className="shrink-0 z-30 border-t border-stone-200 bg-white text-stone-600">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[11px] sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="font-semibold text-stone-900">© 2026 SUPER-MCP</span>
+            <span className="hidden sm:inline text-stone-300">·</span>
+            <span className="hidden sm:inline text-stone-500">
+              Evidence-Verified Civic Resolution (Olostep · AI Critic · Human Gate)
+            </span>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 text-[10px] font-mono text-stone-400">
-            <span>
-              © 2026 SUPER-MCP Platform · Discover · Investigate · Verify · Resolve · National
-              Hackathon Prototype
+          <div className="flex flex-wrap items-center gap-4">
+            <nav aria-label="Footer quick links" className="hidden md:flex items-center gap-4 text-stone-600">
+              <Link href="/dashboard" className="hover:text-stone-950">
+                Room
+              </Link>
+              <Link href="/discover" className="hover:text-stone-950">
+                Ingest
+              </Link>
+              <Link href="/incidents" className="hover:text-stone-950">
+                Governance Gate
+              </Link>
+              <Link href="/trace" className="hover:text-stone-950">
+                Trace
+              </Link>
+              <Link href="/" className="hover:text-stone-950">
+                Terms
+              </Link>
+            </nav>
+
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              Proof Gate Active
             </span>
-            <span>SSRF Guard · PostgreSQL Audit Trail · Olostep · Groq AI · Astra RAG</span>
           </div>
         </div>
       </footer>
