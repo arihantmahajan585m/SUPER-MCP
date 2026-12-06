@@ -1,5 +1,7 @@
 # Database Design (PostgreSQL / Supabase)
 
+> **Source of truth:** The applied schema is defined by [`supabase/migrations/0001_production_schema_and_rls.sql`](../supabase/migrations/0001_production_schema_and_rls.sql). The DDL below is a design reference; update it alongside migrations and verify it against the deployed Supabase schema before using it as an operational runbook.
+
 All tables use `snake_case` naming, UUID primary keys (`gen_random_uuid()`), and `timestamptz` audit timestamps.
 
 ## 1. Entity Relationship Summary
@@ -8,7 +10,7 @@ All tables use `snake_case` naming, UUID primary keys (`gen_random_uuid()`), and
 - **Governance & Resolution:** `incidents` -> `proposed_actions` -> `approvals`, `monitoring_rules`, `notifications`, `public_reports`
 - **Compliance & Traceability:** `audit_logs`
 
-## 2. Proposed PostgreSQL Schema (SQL DDL)
+## 2. PostgreSQL Schema Reference (SQL DDL)
 
 -- 1. User Profiles (extends Supabase auth.users)
 create table profiles (

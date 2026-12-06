@@ -1,34 +1,45 @@
 # Project Overview
 
-## 1. Identity & Mission
-- **Product:** SUPER-MCP
-- **Tagline:** Discover. Investigate. Verify. Resolve.
-- **Mission:** Build an AI-powered community intelligence and problem-resolution platform that transforms scattered real-world community problems into investigated, evidence-backed, trackable, and verifiable resolutions.
+## Mission
 
-## 2. Core Six-Stage Workflow
-1. **Discover:** Citizens submit an incident report with category, geographic location, text description, and initial evidence (photos, links, documents).
-2. **Investigate:** Olostep searches, scrapes, and crawls relevant public web sources, municipal notices, and local reports to gather external context.
-3. **Verify:** Google Gemini analyzes submitted and researched evidence, extracts claims, evaluates source reliability, flags contradictions, and generates structured verification reports.
-4. **Coordinate:** AI proposes actionable next steps (e.g., routing to a responsible body, requesting clarification, drafting a public notice) that require explicit approval from authorized human operators.
-5. **Monitor:** Automated workflows periodically re-check public sources, sensor feeds, and status updates for changes.
-6. **Resolve:** The system records whether the problem is genuinely fixed, strictly requiring new post-remediation evidence rather than unverified claims.
+SUPER-MCP helps communities turn reported civic hazards into evidence-backed, auditable cases and prevents unverified claims from being treated as completed resolutions.
 
-## 3. Core Differentiator: Proof of Resolution
-Standard civic complaint portals often close tickets based on unilateral closure flags or unverified text updates. SUPER-MCP enforces **Proof of Resolution**:
-- No incident may transition to `resolved` solely because an AI agent or single reporter asserts it is complete.
-- Resolution requires documented follow-up evidence (e.g., dated post-fix imagery, corroborated public records, or verified sensor readings) linked to an auditable approval record.
+## Product principles
 
-## 4. Target Users
-- **Citizens & Residents:** Report local issues, submit evidence, and track verified resolution progress.
-- **Educational Institutions & Campuses:** Manage campus infrastructure, safety, and facility maintenance accountability.
-- **Housing Societies & RWAs:** Track shared utilities, road repairs, waste collection, and vendor resolution proof.
-- **NGOs & Civic Groups:** Aggregate neighborhood evidence, audit public infrastructure claims, and coordinate community action.
-- **Municipal Organizations & Public Works:** Triage verified incidents, attach remediation proof, and publish transparent resolution logs.
-- **Businesses & Facility Operators:** Monitor surrounding infrastructure risks and document compliance or repairs.
+- **Evidence before conclusions:** Public research and submitted material are recorded as sources and evidence, not silently treated as facts.
+- **AI assists; humans govern:** AI produces a structured assessment and recommendation. An authorized moderator makes governance decisions.
+- **Proof before closure:** Resolution requires documented post-remediation evidence and a human approval gate.
+- **Transparency with privacy:** Public certificates expose approved resolution information; private evidence files and privileged credentials remain protected.
 
-## 5. Business Model Hypotheses (Unvalidated)
-The following monetization paths are strategic hypotheses requiring customer discovery and validation after MVP delivery:
-- **Organization Dashboards:** Multi-member workspaces with role-based triage, analytics, and audit exports.
-- **Monitoring Subscriptions:** Recurring automated re-verification and alert workflows for institutions and societies.
-- **Enterprise Deployments:** Dedicated tenant configurations, custom SLAs, and private sensor/workflow integrations.
-- **API Access:** Programmatic ingestion of incidents and verified resolution status feeds.
+## Current end-to-end workflow
+
+1. A citizen or operator submits a hazard report through `/discover`.
+2. The server validates fields, applies request limits, and checks optional URLs against URL/DNS SSRF controls.
+3. Olostep researches a submitted public URL and/or searches public sources. Research progress is streamed to the interface.
+4. Groq assesses the claims and sources, returning structured claims, contradictions, a recommended action, confidence, and a summary. The model cannot mark an incident resolved.
+5. The application stores incident, evidence, research, reasoning, proposal, and audit records in Supabase.
+6. A moderator reviews the proposed action in `/incidents`. Citizen accounts are view-only for governance actions.
+7. An authorized moderator supplies actual post-repair evidence. Approval and proof are both required before the case may move to resolved.
+8. A verified resolution can be published as a shareable certificate and monitored through the scheduled route.
+
+Discovery currently performs research and reasoning synchronously within one request, while streaming step progress to the browser. Durable background workers are a future scaling enhancement, not part of the current production path.
+
+## Users
+
+- **Citizens and residents:** Submit hazards and follow public case status.
+- **Moderators and civic operators:** Review AI proposals and record evidence-backed decisions.
+- **Organizations and community groups:** Potential future multi-member workflows; broad multi-tenant operations require additional product and scaling work.
+
+## Current product areas
+
+- `/discover` — report intake and streamed research/verification.
+- `/incidents` — authenticated governance queue and proof-of-resolution workflow.
+- `/incidents/[id]` — incident case view.
+- `/board` — tracker board.
+- `/trace` — research and verification trace.
+- `/reports` and `/reports/[slug]` — certificate gallery and public resolution records.
+- `/dashboard` — command room.
+- `/status` and `/api/health` — integration and machine-health views.
+- `/access` — authentication and operator access.
+
+The app is hosted on Vercel at [super-mcp.vercel.app](https://super-mcp.vercel.app). See the [README](../README.md) for setup and the [system architecture](./SYSTEM_ARCHITECTURE.md) for implementation detail.

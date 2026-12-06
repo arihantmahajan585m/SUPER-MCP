@@ -1,25 +1,33 @@
-# Sponsor Integrations
+# Sponsor and External Integrations
 
-> **Strict Integrity Rule:** No sponsor API is currently connected, funded, or tested. Do not claim active integration or live credits until verified in `docs/DEVELOPMENT_STATUS.md`.
+This matrix distinguishes features used in the live application from status checks and reserved configuration. A key being present is not evidence that a provider contributes data to incident verification.
 
-## Integration Matrix
+## Integration matrix
 
-| Sponsor | Planned Responsibility | Adapter Interface | Env Variable(s) | Credentials & Quota Status | Integration Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Olostep** | Central web research engine: search, scrape, crawl public sources, and support URL monitoring | `ResearchProvider` | `OLOSTEP_API_KEY` | Not yet provisioned; free-tier/credit limits to be documented upon signup | **Planned (Not Connected)** |
-| **Google Gemini** | Core reasoning engine: analyze evidence, extract claims, compare sources, flag contradictions, generate structured reports | `ReasoningProvider` | `GEMINI_API_KEY` | Not yet provisioned; verify Google AI Studio free-tier RPM/TPM quotas before load testing | **Planned (Not Connected)** |
-| **Crustdata** | Enrich profiles of relevant organizations, contractors, or civic entities. **Constraint:** Informational enrichment onlyâ€”never use as legal verification | `OrgEnrichmentProvider` | `CRUSTDATA_API_KEY` | Not yet provisioned; check trial/sponsor credit terms | **Planned (Not Connected)** |
-| **Cyberwave** | Ingest real-world IoT sensor or digital-twin observations. **Constraint:** Any simulated or synthetic feed must be explicitly flagged (`is_simulated = true`) | `SensorProvider` | `CYBERWAVE_API_KEY` | Not yet provisioned | **Planned (Not Connected)** |
-| **Bitsbee Ops** | Multi-step agent orchestration, task routing, and human approval workflow support where available | `OpsOrchestrationProvider` | `BITSBEE_OPS_API_KEY` | Not yet provisioned | **Planned (Not Connected)** |
-| **n8n** | Scheduled monitoring jobs, periodic source rechecks, and multi-channel notifications | `WorkflowWebhookProvider` | *(To be added when webhook/instance configured)* | Self-hosted/local open-source option available at zero cost | **Planned (Not Connected)** |
-| **Keploy** | API traffic recording, automated test generation, and regression testing | CLI / CI Runner | *(None required for local open-source CLI)* | Open-source CLI available at zero cost | **Planned (Not Connected)** |
-| **Hooks** | Distribution of human-approved public-awareness summaries and community updates | `AwarenessDistributionProvider` | `HOOKS_API_KEY` | Not yet provisioned | **Planned (Not Connected)** |
-| **Bitsbee Tree** | Public incident status pages, QR code generation for physical sites, and shareable issue updates | `PublicPageProvider` | `BITSBEE_TREE_API_KEY` | Not yet provisioned | **Planned (Not Connected)** |
-| **.xyz** | Primary production domain via eligible free sponsor offer, if available | DNS / Hosting Config | *(N/A)* | Eligibility and renewal pricing after Year 1 must be verified before registration | **Planned (Unverified)** |
-| **Homingo Learn** | Reference material for engineering and agent-development patterns | Documentation / Learning | *(N/A)* | External learning resource | **Reference Only** |
+| Provider | Implemented use | Environment variable | Current limitation |
+| --- | --- | --- | --- |
+| **Olostep** | Research adapter scrapes submitted public URLs and searches for public corroboration in the discovery and monitoring flows | `OLOSTEP_API_KEY` | Provider responses can be empty or unavailable; offline fallback is not live research |
+| **Groq** | Structured report reasoning; optional Astra answer synthesis | `GROQ_API_KEY`, optional `GROQ_MODEL` | The report workflow uses deterministic mock fallback if the call fails or is unconfigured |
+| **Google Gemini** | Optional model provider for Astra | `GEMINI_API_KEY` | Not the incident report reasoning adapter; provider selection depends on configured Astra/Gemini credentials |
+| **Crustdata** | `/status` checks account permission for `/company/search` using the free `/account/endpoints` API | `CRUSTDATA_API_KEY` | No company search/enrichment is used in incident verification |
+| **Cyberwave** | `/status` performs an API reachability check | `CYBERWAVE_API_KEY` | No live sensor observations are ingested into incident decisions |
+| **Supabase** | PostgreSQL, Auth, and private evidence storage | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Service-role key is privileged and must remain server-only |
+| **Vercel** | Production hosting, Git deployment, and scheduled monitor invocation | Vercel project settings; `CRON_SECRET` | Cron currently runs daily, not continuously |
+| **Bitsbee Ops** | None in current request path | `BITSBEE_OPS_API_KEY` | Reserved placeholder; not consumed by current app code |
+| **Hooks** | None in current request path | `HOOKS_API_KEY` | Reserved placeholder; not consumed by current app code |
+| **Bitsbee Tree** | None in current request path | `BITSBEE_TREE_API_KEY` | Reserved placeholder; not consumed by current app code |
+| **n8n / Keploy** | No current runtime integration | No active key | Possible future workflow automation/testing tools; not required for deployment |
 
-## Guardrails for Sponsor Adapters
-- Every adapter must implement graceful degradation (e.g., returning structured `UNAVAILABLE` or `MOCK` status when its API key is unset).
-- All outbound requests from `Olostep` or webhook adapters must pass URL allowlist/SSRF validation.
-- Never commit API keys or paste them into client-side bundles.
-- The Crustdata status check uses its free `/account/endpoints` permissions API to verify `/company/search` access; it does not run a billable company search.
+## Secret handling
+
+- Keep all API key **values** in local `.env.local` or Vercel environment settings; never put them in Markdown, commits, screenshots, issue comments, or client bundles.
+- Only `NEXT_PUBLIC_*` settings are exposed to browser code. The Supabase anon key is designed for public use with restrictive RLS; the service-role key bypasses RLS and must never be exposed.
+- The project may document environment-variable names. It must not document real credential values.
+- After changing Vercel environment settings, redeploy and verify the corresponding server-side health/status route.
+
+## Verification notes
+
+- `/api/health` reports whether selected adapter environment variables are configured; it does not prove that every provider API call succeeds.
+- `/status` makes provider checks. Crustdata's check is read-only and free according to its permissions endpoint documentation, and tests whether `/company/search` is enabled. It does not consume company-search credits.
+- Cyberwave's current check is only an HTTP reachability probe; it must not be presented as evidence of sensor integration.
+- Adapter results and fallbacks should remain distinguishable in UI and audit data so mock output is never represented as live corroboration.

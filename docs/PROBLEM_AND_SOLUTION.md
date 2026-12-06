@@ -18,7 +18,7 @@ SUPER-MCP focuses on tangible, verifiable physical and civic infrastructure issu
 
 ## 3. The SUPER-MCP Solution
 - **Structured Intake (`Discover`):** Standardizes location, category, and timestamped evidence capture from initial submission.
-- **External Corroboration (`Investigate` & `Verify`):** Uses Olostep to gather public context and Gemini to separate verified facts, uncorroborated claims, and source contradictions.
+- **External Corroboration (`Investigate` & `Verify`):** Uses Olostep to gather public context and Groq to extract claims, flag contradictions, and recommend a next action. Gemini is an optional Astra assistant provider, not the current report-verification provider.
 - **Human-Gated Coordination (`Coordinate`):** Ensures AI drafts recommendations while accountable human moderators or organization leads approve external actions.
 - **Continuous Re-Verification (`Monitor`):** Uses scheduled checks to detect regressions or new public updates.
 - **Evidentiary Closure (`Resolve`):** Enforces a two-part resolution standardâ€”new post-remediation evidence plus authorized human sign-offâ€”recorded in an immutable audit trail.

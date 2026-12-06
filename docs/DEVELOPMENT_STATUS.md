@@ -1,37 +1,50 @@
-# Development Status
+# Development and Production Status
 
-> **Last Updated:** December 6, 2026  
-> **Rule:** Only mark items as Implemented or Tested after direct verification in the repository.
+> **Last reviewed:** December 6, 2026
+> **Accuracy rule:** “Implemented” describes code in this repository. “Production” describes the deployed app. Neither implies a 200,000-user benchmark.
 
-## 1. Repository & Environment Verification
-| Item | Status | Notes |
-| :--- | :--- | :--- |
-| Project directory (`D:\Projects\SUPER-MCP`) | **Created** | Workspace initialized for SUPER-MCP |
-| Permanent documentation & rules | **Implemented** | `AGENTS.md`, `README.md`, `docs/*`, `.env.example` |
-| Next.js project files & `package.json` | **Implemented** | Next.js 16.5.0 (App Router, TypeScript, Tailwind CSS v4, ESLint, Node test runner) |
-| Live Vercel Deployment | **Deployed** | Live at `https://super-mcp.vercel.app/` |
+## Repository and deployment
 
-## 2. Feature & Integration Ledger
+| Area | Status | Evidence / notes |
+| --- | --- | --- |
+| Next.js application | Implemented | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 |
+| Production hosting | Deployed | [https://super-mcp.vercel.app](https://super-mcp.vercel.app) |
+| Production health | Available | `/api/health` reports database connectivity and configured adapter flags |
+| Live integration status | Available | `/status` checks database, adapters, Crustdata company-search permission, Cyberwave reachability, and certificate count |
+| Scheduled monitoring | Deployed | Vercel Cron daily at `00:00 UTC`, protected by `CRON_SECRET`; processes up to ten due rules per run |
+| CI | Implemented | GitHub Actions runs Next type generation, ESLint, TypeScript, tests, and build |
+| Security automation | Configured | CodeQL workflow and Dependabot configuration |
 
-### Implemented & Verified
-- **Welcome Gate & Unified Editorial Shell (`/`):** Ordered `Why SUPER-MCP?` → `How SUPER-MCP Works` → `Terms & Conditions` → `Enter the Platform`, plus the 3-band workspace (`Header` → `Middle Workspace` → `Compact White Footer`).
-- **Authenticated RBAC Governance (`src/lib/supabase/auth.ts`, `src/app/auth/actions.ts`):** Supabase Auth email/password sign-in, citizen registration, moderator role enforcement on Governance Gate actions (`approvals`, `proposed_actions`, `audit_logs`), and development-only demo sign-in for an existing moderator account (no account provisioning or role elevation).
-- **Private Media & Proof Storage (`src/lib/storage/*`, `/api/evidence/upload`, `/api/evidence/view`):** Magic-byte + MIME validation, private Supabase Storage bucket (`incident-evidence`), signed read URLs, and SHA-256 `content_hash` duplicate-proof rejection.
-- **Public Proof Certificates & Monitoring (`/reports/[slug]`, `/api/monitor`, `/trace`, `/board`):** Auto-published `public_reports` certificates upon verified resolution, `research_jobs` idempotency logging, and `monitoring_rules` scheduled rechecks.
-- **Security Hardening & Migrations (`src/lib/validation/ssrf.ts`, `src/lib/security/*`, `supabase/migrations/0001_production_schema_and_rls.sql`):** Hardened SSRF + DNS IP checks, sliding-window rate limiting, 16-table schema with RLS policies, and append-only `audit_logs` trigger.
-- **Astra RAG Assistant (`/api/astra`, `src/lib/rag/astra-retriever.ts`):** Non-overlapping docked right-sidebar RAG chatbot grounded in live Supabase tables and system docs.
-- **Automated CI & Tests (`tests/security-and-domain.test.ts`, `.github/workflows/ci.yml`, `.github/dependabot.yml`):** Automated unit tests (`npm test`), lint, TypeScript check, production build, and CodeQL analysis.
-- **Public case files, certificates gallery, and operator access (`/incidents/[id]`, `/reports`, `/access`, `/status`):** Shareable incident timelines, published Proof-of-Resolution gallery, dedicated RBAC access desk, and live adapter status.
-- **Production hardening (`vercel.json`, `/api/health`, sitemap/robots/manifest, security headers):** Vercel 6-hour monitoring cron, machine health JSON, SEO metadata, and `X-Frame-Options` / `nosniff` headers.
+## Implemented product capabilities
 
-### Planned / Remaining Future Scale Extensions
-- **Edge Async Workers & Hybrid Vector Search:** Moving research/AI execution to Cloudflare Workers + Cloudflare Queues and upgrading Astra RAG to `pgvector` HNSW + PostGIS geospatial deduplication for 200k-user scale.
-- **Remaining External Sponsor Keys:** `BITSBEE_OPS_API_KEY`, `HOOKS_API_KEY`, `BITSBEE_TREE_API_KEY` (currently unset in `.env.local`).
-- **Keploy & Load Testing:** Automated Keploy API traffic regression and synthetic k6 concurrency benchmarks.
+- **Incident intake:** Category, title, location, description, optional media, and optional public URL.
+- **Stepwise verification:** Streaming progress in a left/right execution workspace; form hides during the active run.
+- **Research and reasoning:** Olostep adapter for public research and Groq adapter for structured report assessment, with deterministic offline fallbacks.
+- **Data persistence:** Supabase PostgreSQL incident, evidence, research, agent-run, proposed-action, and audit records.
+- **Authentication and governance:** Supabase Auth email/password; citizen registration; moderator-only approval/rejection and proof submission.
+- **Secure evidence:** Private Supabase Storage, MIME/signature/size checks, SHA-256 hashes, duplicate resolution-proof rejection.
+- **Resolution state machine:** Human approval plus post-remediation proof are required before resolution.
+- **Public transparency:** Published resolution certificates, incident pages, tracker board, trace view, and system status.
+- **Astra assistant:** RAG over current database/documentation context with Groq/Gemini provider options and a deterministic retrieval-only fallback.
+- **Security controls:** Zod input validation, URL/DNS SSRF protection, in-process rate limits, RLS policy migration, and audit logging.
 
-### External Integrations & Credentials Status
-- **Supabase (DB, Auth, Storage):** Connected (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` configured)
-- **Olostep:** Connected (`OLOSTEP_API_KEY` configured)
-- **Groq (Reasoning & Astra RAG):** Connected (`GROQ_API_KEY` configured)
-- **Crustdata & Cyberwave:** Keys configured (`CRUSTDATA_API_KEY`, `CYBERWAVE_API_KEY`)
-- **Bitsbee Ops, Hooks, Bitsbee Tree:** Not connected (API keys unset)
+## External service scope
+
+- **Active workflow adapters:** Olostep research and Groq structured reasoning are implemented. They can fall back to deterministic mock behavior.
+- **Astra providers:** Astra can use `ASTRA_API_KEY`, `GEMINI_API_KEY`, or `GROQ_API_KEY` according to provider resolution logic.
+- **Crustdata:** The status route verifies `/company/search` access using the free permissions endpoint. Crustdata is not used as incident evidence or legal verification.
+- **Cyberwave:** Status route reachability only; no sensor ingestion is implemented.
+- **Reserved/unimplemented:** `BITSBEE_OPS_API_KEY`, `HOOKS_API_KEY`, `BITSBEE_TREE_API_KEY` placeholders exist but have no active application integration.
+
+See [.env.example](../.env.example) for names only and [Sponsor Integrations](./SPONSOR_INTEGRATIONS.md) for scope.
+
+## Planned work and known limits
+
+- Durable queue/worker processing for research and reasoning.
+- Shared/distributed rate limiting and production-scale query/pooling review.
+- Operational monitoring, centralized error tracking, alerting, and backup/restore drills.
+- Load/soak testing; no 200,000-user capacity claim is currently supported.
+- Optional vector/geospatial search only after requirements and costs are validated.
+- Further end-to-end testing against staging providers and real deployment configuration.
+
+For detailed next steps, see [Development Roadmap](./DEVELOPMENT_ROADMAP.md) and [Security & Scaling](./SECURITY_AND_SCALING.md).
