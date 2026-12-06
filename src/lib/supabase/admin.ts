@@ -1,8 +1,18 @@
-﻿export async function supabaseRestInsert<T = Record<string, unknown>>(
+﻿function getSupabaseBaseUrl(): string | null {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return raw.replace(/\/+$/, "");
+  }
+}
+
+export async function supabaseRestInsert<T = Record<string, unknown>>(
   table: string,
   payload: Record<string, unknown> | Record<string, unknown>[]
 ): Promise<{ data: T[] | null; error: string | null }> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const url = getSupabaseBaseUrl();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
   if (!url || !serviceKey) {
@@ -39,7 +49,7 @@ export async function supabaseRestSelect<T = Record<string, unknown>>(
   table: string,
   query = "select=*&order=created_at.desc&limit=50"
 ): Promise<{ data: T[]; error: string | null }> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const url = getSupabaseBaseUrl();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
   if (!url || !serviceKey) {
