@@ -1,10 +1,35 @@
-# SUPER-MCP
+<div align="center">
 
-**Discover. Investigate. Verify. Resolve.**
+# ⚡ SUPER-MCP
 
-SUPER-MCP is an evidence-led civic incident platform. It combines public hazard reports, web research, structured AI assessment, human governance, and post-remediation proof in an auditable workflow. An AI recommendation is never treated as approval, and an incident is not marked resolved without both an authorized human decision and resolution evidence.
+### Evidence-Verified Civic Resolution Platform
 
-**Production:** [super-mcp.vercel.app](https://super-mcp.vercel.app) · **Health:** [/api/health](https://super-mcp.vercel.app/api/health) · **Adapter status:** [/status](https://super-mcp.vercel.app/status)
+**Discover · Investigate · Verify · Resolve**
+
+Turn community hazard reports into researched, human-governed, evidence-backed resolutions.
+
+<a href="https://github.com/arihantmahajan585m/SUPER-MCP/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/arihantmahajan585m/SUPER-MCP/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://super-mcp.vercel.app"><img alt="Production" src="https://img.shields.io/badge/Production-Live-16a34a?logo=vercel&logoColor=white"></a>
+<img alt="Next.js 16.5.0" src="https://img.shields.io/badge/Next.js-16.5.0-111111?logo=next.js&logoColor=white">
+<img alt="React 19.3.1" src="https://img.shields.io/badge/React-19.3.1-149eca?logo=react&logoColor=white">
+<img alt="TypeScript 5.x" src="https://img.shields.io/badge/TypeScript-5.x-3178c6?logo=typescript&logoColor=white">
+<img alt="Tailwind CSS 4.x" src="https://img.shields.io/badge/Tailwind_CSS-4.x-06b6d4?logo=tailwindcss&logoColor=white">
+<img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%7C%20Auth%20%7C%20Storage-3fcf8e?logo=supabase&logoColor=white">
+<img alt="Olostep Research" src="https://img.shields.io/badge/Research-Olostep-6d5dfc">
+<img alt="Groq AI" src="https://img.shields.io/badge/AI-Groq-f55036">
+
+<p>
+  <a href="https://super-mcp.vercel.app">Open production</a> ·
+  <a href="https://super-mcp.vercel.app/status">System status</a> ·
+  <a href="https://super-mcp.vercel.app/api/health">Health API</a> ·
+  <a href="./docs/SYSTEM_ARCHITECTURE.md">Architecture</a>
+</p>
+
+</div>
+
+> **AI recommends. Humans authorize. Evidence proves resolution.** An AI proposal is never treated as approval, and an incident cannot be marked resolved without an authorized human decision and post-remediation evidence.
+
+SUPER-MCP is an evidence-led civic incident platform combining community reports, public web research, structured AI assessment, moderator governance, and proof-of-resolution in an auditable workflow.
 
 > The production URL is live. It does not imply a 200,000-user load test or a production capacity guarantee; see [scaling status](./docs/SECURITY_AND_SCALING.md).
 
