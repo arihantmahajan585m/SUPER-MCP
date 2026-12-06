@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from "next";
-import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { AppChrome } from "@/components/AppChrome";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,40 +13,26 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
 export const metadata: Metadata = {
-  title: "SUPER-MCP • Community Intelligence & Resolution",
-  description: "Evidence-verified civic issue discovery, human approval gates, and proof-of-resolution tracking.",
+  title: "SUPER-MCP · Evidence-Verified Civic Resolution Platform",
+  description:
+    "Discover community hazards, corroborate public evidence, enforce human approval gates, and require verified Proof of Resolution before closing any incident.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full dark antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-100">
-        <header className="border-b border-zinc-800/90 bg-zinc-950/90">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3.5">
-            <Link href="/" className="font-mono text-sm font-semibold tracking-wider text-emerald-400">
-              SUPER-MCP
-            </Link>
-            <nav className="flex items-center gap-5 text-xs font-medium text-zinc-300">
-              <Link href="/" className="hover:text-white transition">
-                Hub
-              </Link>
-              <Link href="/discover" className="hover:text-emerald-400 transition">
-                Discover
-              </Link>
-              <Link href="/incidents" className="hover:text-sky-400 transition">
-                Incidents
-              </Link>
-              <Link href="/dashboard" className="hover:text-amber-400 transition">
-                Dashboard
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <div className="flex-1">{children}</div>
+      <body className="min-h-full bg-[#050505] text-zinc-100">
+        <AppChrome>{children}</AppChrome>
       </body>
     </html>
   );

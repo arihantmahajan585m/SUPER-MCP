@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { discoverIncidentSchema } from "@/lib/validation/incident-schema";
-import { OlostepResearchAdapter } from "@/lib/adapters/research";
+import { OlostepResearchAdapter, type ResearchCitation } from "@/lib/adapters/research";
 import { GroqReasoningAdapter } from "@/lib/adapters/reasoning";
 import { canTransitionToResolved } from "@/lib/domain/incident";
 import { supabaseRestInsert } from "@/lib/supabase/admin";
@@ -17,7 +17,11 @@ export interface DiscoverActionState {
     status: "coordinating";
     researchProvider: string;
     reasoningProvider: string;
+    researchNotes?: string;
     citationsCount: number;
+    citations: ResearchCitation[];
+    extractedClaims: string[];
+    contradictions: string[];
     recommendedAction: string;
     confidenceScore: number;
     summary: string;
@@ -161,7 +165,11 @@ export async function submitDiscoverIncident(
       status: "coordinating",
       researchProvider: research.provider,
       reasoningProvider: verification.provider,
+      researchNotes: research.notes,
       citationsCount: research.citations.length,
+      citations: research.citations,
+      extractedClaims: verification.extractedClaims,
+      contradictions: verification.contradictions,
       recommendedAction: verification.recommendedAction,
       confidenceScore: verification.confidenceScore,
       summary: verification.summary,

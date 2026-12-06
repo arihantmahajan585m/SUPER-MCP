@@ -1,16 +1,20 @@
 ﻿import Link from "next/link";
+import { Suspense } from "react";
 import { supabaseRestSelect } from "@/lib/supabase/admin";
 import { checkCrustdataContext, checkCyberwaveZone } from "@/lib/adapters/sponsors";
 
 export const instant = false;
 
-export default async function DashboardPage() {
-  const [incidentsRes, runsRes, actionsRes, logsRes] = await Promise.all([
-    supabaseRestSelect<{ id: string; status: string; title: string; created_at: string }>(
-      "incidents",
-      "select=id,status,title,created_at&order=created_at.desc&limit=100"
-    ),
-    supabaseRestSelect<{ id: string; provider: string; confidence_score: number }>(
+async function DashboardContent() {
+  const [incidentsRes, runsRes, actionsRes, evidenceRes, logsRes] = await Promise.all([
+    supabaseRestSelect<{
+      id: string;
+      status: string;
+      title: string;
+      category: string;
+      created_at: string;
+    }>("incidents", "select=id,status,title,category,created_at&order=created_at.desc&limit=100"),
+    supabaseRestSelect<{ id: string; provider: string; confidence_score: number | null }>(
       "agent_runs",
       "select=id,provider,confidence_score&order=created_at.desc&limit=100"
     ),
@@ -18,13 +22,17 @@ export default async function DashboardPage() {
       "proposed_actions",
       "select=id,status&limit=100"
     ),
+    supabaseRestSelect<{ id: string; evidence_stage: string; verification_status: string }>(
+      "evidence_items",
+      "select=id,evidence_stage,verification_status&limit=200"
+    ),
     supabaseRestSelect<{
       id: string;
       actor_type: string;
       action: string;
       entity_table: string;
       created_at: string;
-    }>("audit_logs", "select=id,actor_type,action,entity_table,created_at&order=created_at.desc&limit=10"),
+    }>("audit_logs", "select=id,actor_type,action,entity_table,created_at&order=created_at.desc&limit=12"),
   ]);
 
   const latestTitle = incidentsRes.data[0]?.title ?? "Municipal Utility & Civic Response";
@@ -37,96 +45,285 @@ export default async function DashboardPage() {
   const coordinating = incidentsRes.data.filter((i) => i.status === "coordinating").length;
   const resolved = incidentsRes.data.filter((i) => i.status === "resolved").length;
   const pendingApprovals = actionsRes.data.filter((a) => a.status === "pending_approval").length;
+  const proofCount = evidenceRes.data.filter(
+    (e) => e.evidence_stage === "proof_of_resolution" && e.verification_status === "corroborated"
+  ).length;
+
+  const validScores = runsRes.data
+    .map((r) => (typeof r.confidence_score === "number" ? r.confidence_score : Number(r.confidence_score)))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const avgConfidence =
+    validScores.length > 0
+      ? Math.round((validScores.reduce((a, b) => a + b, 0) / validScores.length) * 100)
+      : 0;
+
+  // Category breakdown
+  const categoryMap = new Map<string, number>();
+  for (const inc of incidentsRes.data) {
+    categoryMap.set(inc.category, (categoryMap.get(inc.category) ?? 0) + 1);
+  }
+  const categoryBreakdown = Array.from(categoryMap.entries()).sort((a, b) => b[1] - a[1]);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-6">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
-            SUPER-MCP Live Telemetry
+    <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 space-y-8">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-800 pb-6">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
+            01 / Command & Live Telemetry
           </p>
-          <h1 className="text-2xl font-semibold text-zinc-100 mt-1">
-            Community Intelligence Command Dashboard
+          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            Community Intelligence Command Center
           </h1>
+          <p className="max-w-2xl text-sm text-zinc-400">
+            Real-time oversight of civic incident verification, pending human governance gates,
+            and immutable Proof-of-Resolution closures.
+          </p>
         </div>
-        <div className="flex gap-3">
+
+        <div className="flex flex-wrap gap-2.5">
           <Link
             href="/discover"
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+            className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-black transition hover:bg-zinc-200"
           >
-            + New Discovery
+            + Report & Verify Hazard
           </Link>
           <Link
             href="/incidents"
-            className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-900"
+            className="rounded-full border border-zinc-700 bg-zinc-950 px-5 py-2 text-xs font-medium text-zinc-200 transition hover:border-white hover:text-white"
           >
-            Open Incident Queue
+            Governance Queue ({pendingApprovals} pending)
           </Link>
         </div>
       </div>
 
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <p className="text-xs text-zinc-400">Total Incidents</p>
-          <p className="mt-2 text-3xl font-semibold text-zinc-100">{total}</p>
+      {/* KPI Strip */}
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            Total Incidents
+          </p>
+          <p className="mt-2 font-mono text-3xl font-semibold text-white">{total}</p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <p className="text-xs text-zinc-400">Coordinating</p>
-          <p className="mt-2 text-3xl font-semibold text-amber-400">{coordinating}</p>
+        <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            Coordinating
+          </p>
+          <p className="mt-2 font-mono text-3xl font-semibold text-zinc-200">{coordinating}</p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <p className="text-xs text-zinc-400">Pending Approvals</p>
-          <p className="mt-2 text-3xl font-semibold text-sky-400">{pendingApprovals}</p>
+        <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            Pending Human Gates
+          </p>
+          <p className="mt-2 font-mono text-3xl font-semibold text-white">{pendingApprovals}</p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <p className="text-xs text-zinc-400">Verified Resolved</p>
-          <p className="mt-2 text-3xl font-semibold text-emerald-400">{resolved}</p>
+        <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            Verified Resolved
+          </p>
+          <p className="mt-2 font-mono text-3xl font-semibold text-white">{resolved}</p>
         </div>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-sky-400">CRUSTDATA ENTITY CONTEXT</span>
-            <span className="text-zinc-400">{crustdata.status}</span>
-          </div>
-          <p className="text-xs text-zinc-300">{crustdata.note}</p>
-        </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-amber-400">CYBERWAVE ZONE TELEMETRY</span>
-            <span className="text-zinc-400">{cyberwave.status}</span>
-          </div>
-          <p className="text-xs text-zinc-300">{cyberwave.note}</p>
+        <div className="col-span-2 lg:col-span-1 rounded-2xl border border-white/25 bg-[#0B0B0D] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+            Proof Artifacts
+          </p>
+          <p className="mt-2 font-mono text-3xl font-semibold text-white">{proofCount}</p>
         </div>
       </section>
 
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-zinc-100">
-            Immutable Audit Trail ({logsRes.data.length} recent events)
+      {/* Judge Demo Workflow Strip */}
+      <section className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-zinc-900">
+          <h2 className="font-mono text-xs uppercase tracking-wider text-zinc-300">
+            End-to-End Proof Workflow
           </h2>
-          <span className="text-xs font-mono text-zinc-400">
-            AI Runs Logged: {runsRes.data.length}
+          <span className="font-mono text-[11px] text-zinc-500">
+            0% Unverified Closures Permitted
           </span>
         </div>
 
-        <div className="divide-y divide-zinc-800 text-xs">
-          {logsRes.data.map((log) => (
-            <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div>
-                <span className="font-mono text-emerald-400">{log.action}</span>{" "}
-                <span className="text-zinc-400">
-                  by {log.actor_type} on {log.entity_table}
-                </span>
-              </div>
-              <span className="font-mono text-zinc-500">
-                {new Date(log.created_at).toLocaleString()}
-              </span>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
+          <Link
+            href="/discover"
+            className="group rounded-xl border border-zinc-800 bg-black p-4 transition hover:border-white"
+          >
+            <div className="flex items-center justify-between font-mono text-[11px] text-zinc-500">
+              <span>STEP 01</span>
+              <span className="group-hover:text-white">GO →</span>
             </div>
-          ))}
+            <div className="mt-1.5 font-semibold text-white">Submit & Corroborate</div>
+            <p className="mt-1 text-zinc-400">
+              Run SSRF check, Olostep search/scrape, and AI contradiction critic on a hazard.
+            </p>
+          </Link>
+
+          <Link
+            href="/incidents"
+            className="group rounded-xl border border-zinc-800 bg-black p-4 transition hover:border-white"
+          >
+            <div className="flex items-center justify-between font-mono text-[11px] text-zinc-500">
+              <span>STEP 02</span>
+              <span className="group-hover:text-white">GO →</span>
+            </div>
+            <div className="mt-1.5 font-semibold text-white">Pass Human Governance Gate</div>
+            <p className="mt-1 text-zinc-400">
+              Review AI claims and explicitly Approve or Reject the proposed coordination action.
+            </p>
+          </Link>
+
+          <Link
+            href="/incidents"
+            className="group rounded-xl border border-zinc-800 bg-black p-4 transition hover:border-white"
+          >
+            <div className="flex items-center justify-between font-mono text-[11px] text-zinc-500">
+              <span>STEP 03</span>
+              <span className="group-hover:text-white">GO →</span>
+            </div>
+            <div className="mt-1.5 font-semibold text-white">Attach Proof & Resolve</div>
+            <p className="mt-1 text-zinc-400">
+              Unlock closure only by recording post-remediation inspection notes or public proof.
+            </p>
+          </Link>
         </div>
       </section>
+
+      {/* Telemetry + Guardrails Grid */}
+      <section className="grid gap-6 lg:grid-cols-12">
+        {/* Category Distribution */}
+        <div className="lg:col-span-6 rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white">Hazard Category Distribution</h2>
+            <span className="font-mono text-[11px] text-zinc-400">
+              AVG AI CONFIDENCE: {avgConfidence}%
+            </span>
+          </div>
+
+          {categoryBreakdown.length === 0 ? (
+            <p className="font-mono text-xs text-zinc-500">No incidents logged yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {categoryBreakdown.map(([cat, count]) => {
+                const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                return (
+                  <div key={cat} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between font-mono">
+                      <span className="text-zinc-300">{cat.replaceAll("_", " ")}</span>
+                      <span className="text-zinc-400">
+                        {count} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
+                      <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Guardrails & Sponsor Adapters */}
+        <div className="lg:col-span-6 rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white">Security & Adapter Matrix</h2>
+            <span className="font-mono text-[11px] text-zinc-400">
+              {runsRes.data.length} AI RUNS LOGGED
+            </span>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-2 text-xs">
+            <div className="rounded-xl border border-zinc-800 bg-black p-3.5">
+              <div className="flex items-center justify-between font-mono text-[10px]">
+                <span className="text-zinc-400">SSRF URL GUARD</span>
+                <span className="text-white">ENFORCED</span>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                Blocks private IPv4, loopback, non-standard ports & metadata endpoints.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800 bg-black p-3.5">
+              <div className="flex items-center justify-between font-mono text-[10px]">
+                <span className="text-zinc-400">PROOF-OF-RESOLUTION</span>
+                <span className="text-white">STRICT LOCK</span>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                Requires approved human gate + corroborated post-fix evidence.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800 bg-black p-3.5">
+              <div className="flex items-center justify-between font-mono text-[10px]">
+                <span className="text-zinc-400">CRUSTDATA CONTEXT</span>
+                <span className="uppercase text-zinc-300">{crustdata.status}</span>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500 line-clamp-2">{crustdata.note}</p>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800 bg-black p-3.5">
+              <div className="flex items-center justify-between font-mono text-[10px]">
+                <span className="text-zinc-400">CYBERWAVE ZONE</span>
+                <span className="uppercase text-zinc-300">{cyberwave.status}</span>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500 line-clamp-2">{cyberwave.note}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Immutable Audit Trail */}
+      <section className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-white">
+            Immutable Audit Trail ({logsRes.data.length} recent events)
+          </h2>
+          <span className="font-mono text-[11px] text-zinc-500">POSTGRESQL AUDIT_LOGS</span>
+        </div>
+
+        {logsRes.data.length === 0 ? (
+          <p className="font-mono text-xs text-zinc-500">
+            No audit events recorded yet. Submit an incident on /discover to initialize the ledger.
+          </p>
+        ) : (
+          <div className="divide-y divide-zinc-900 text-xs">
+            {logsRes.data.map((log) => (
+              <div
+                key={log.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded border border-zinc-700 bg-black px-2 py-0.5 font-mono text-[10px] uppercase text-zinc-300">
+                    {log.actor_type}
+                  </span>
+                  <span className="font-mono font-medium text-white">{log.action}</span>
+                  <span className="font-mono text-[11px] text-zinc-500">
+                    on {log.entity_table}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-zinc-500">
+                  {new Date(log.created_at).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+          <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-8 font-mono text-xs text-zinc-400">
+            Loading Command Center telemetry...
+          </div>
+        </main>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
