@@ -1,8 +1,8 @@
-# GROUNDPULSE AI
+# SUPER-MCP
 
 **Discover. Investigate. Verify. Resolve.**
 
-GROUNDPULSE AI is a community intelligence and civic problem-resolution platform that turns scattered local infrastructure reports into investigated, evidence-backed, trackable, and verifiable resolutions.
+SUPER-MCP is a community intelligence and civic problem-resolution platform that turns scattered local infrastructure reports into investigated, evidence-backed, trackable, and verifiable resolutions.
 
 ## Core Differentiator: Proof of Resolution
 A problem is never marked resolved simply because a user or AI agent claims it is fixed. Every resolution requires timestamped, verifiable post-remediation evidence reviewed through a human-in-the-loop approval workflow.
@@ -22,14 +22,14 @@ A problem is never marked resolved simply because a user or AI agent claims it i
    - Never commit `.env.local` or real secrets to Git.
 
 ## Project Documentation
-- [AGENTS.md](./AGENTS.md) — Rules and operational guardrails for AI coding sessions
-- [Project Overview](./docs/PROJECT_OVERVIEW.md) — Mission, workflow, target users, and business hypotheses
-- [Problem & Solution](./docs/PROBLEM_AND_SOLUTION.md) — Civic issue categories and Proof of Resolution model
-- [Tech Stack](./docs/TECH_STACK.md) — Stack choices, adapter boundaries, and MVP simplicity rules
-- [System Architecture](./docs/SYSTEM_ARCHITECTURE.md) — End-to-end pipeline, queues, and approval gates
-- [Sponsor Integrations](./docs/SPONSOR_INTEGRATIONS.md) — Sponsor roles, quotas, and actual connection status
-- [GitHub Student Benefits](./docs/GITHUB_STUDENT_BENEFITS.md) — Student Developer Pack evaluation and limits
-- [Database Design](./docs/DATABASE_DESIGN.md) — PostgreSQL schema, indexes, and RLS design
-- [Security & Scaling](./docs/SECURITY_AND_SCALING.md) — 200k-user architectural target, SSRF defense, and controls
-- [Development Roadmap](./docs/DEVELOPMENT_ROADMAP.md) — Phased implementation plan
-- [Development Status](./docs/DEVELOPMENT_STATUS.md) — Current verified state of the repository
+- [AGENTS.md](./AGENTS.md) â€” Rules and operational guardrails for AI coding sessions
+- [Project Overview](./docs/PROJECT_OVERVIEW.md) â€” Mission, workflow, target users, and business hypotheses
+- [Problem & Solution](./docs/PROBLEM_AND_SOLUTION.md) â€” Civic issue categories and Proof of Resolution model
+- [Tech Stack](./docs/TECH_STACK.md) â€” Stack choices, adapter boundaries, and MVP simplicity rules
+- [System Architecture](./docs/SYSTEM_ARCHITECTURE.md) â€” End-to-end pipeline, queues, and approval gates
+- [Sponsor Integrations](./docs/SPONSOR_INTEGRATIONS.md) â€” Sponsor roles, quotas, and actual connection status
+- [GitHub Student Benefits](./docs/GITHUB_STUDENT_BENEFITS.md) â€” Student Developer Pack evaluation and limits
+- [Database Design](./docs/DATABASE_DESIGN.md) â€” PostgreSQL schema, indexes, and RLS design
+- [Security & Scaling](./docs/SECURITY_AND_SCALING.md) â€” 200k-user architectural target, SSRF defense, and controls
+- [Development Roadmap](./docs/DEVELOPMENT_ROADMAP.md) â€” Phased implementation plan
+- [Development Status](./docs/DEVELOPMENT_STATUS.md) â€” Current verified state of the repository

@@ -1,7 +1,7 @@
 # Project Overview
 
 ## 1. Identity & Mission
-- **Product:** GROUNDPULSE AI
+- **Product:** SUPER-MCP
 - **Tagline:** Discover. Investigate. Verify. Resolve.
 - **Mission:** Build an AI-powered community intelligence and problem-resolution platform that transforms scattered real-world community problems into investigated, evidence-backed, trackable, and verifiable resolutions.
 
@@ -14,7 +14,7 @@
 6. **Resolve:** The system records whether the problem is genuinely fixed, strictly requiring new post-remediation evidence rather than unverified claims.
 
 ## 3. Core Differentiator: Proof of Resolution
-Standard civic complaint portals often close tickets based on unilateral closure flags or unverified text updates. GROUNDPULSE AI enforces **Proof of Resolution**:
+Standard civic complaint portals often close tickets based on unilateral closure flags or unverified text updates. SUPER-MCP enforces **Proof of Resolution**:
 - No incident may transition to `resolved` solely because an AI agent or single reporter asserts it is complete.
 - Resolution requires documented follow-up evidence (e.g., dated post-fix imagery, corroborated public records, or verified sensor readings) linked to an auditable approval record.
 

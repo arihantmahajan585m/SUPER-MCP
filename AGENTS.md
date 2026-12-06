@@ -1,9 +1,9 @@
-# AGENTS.md — GROUNDPULSE AI Engineering & Agent Protocol
+# AGENTS.md â€” SUPER-MCP Engineering & Agent Protocol
 
 ## 1. Project Identity
-- **Project Name:** GROUNDPULSE AI
+- **Project Name:** SUPER-MCP
 - **Tagline:** Discover. Investigate. Verify. Resolve.
-- **Core Differentiator:** **Proof of Resolution** — An incident cannot be marked resolved merely because a user or AI agent claims it is fixed. Resolution requires verifiable, timestamped supporting evidence.
+- **Core Differentiator:** **Proof of Resolution** â€” An incident cannot be marked resolved merely because a user or AI agent claims it is fixed. Resolution requires verifiable, timestamped supporting evidence.
 - **Documentation Index:** Always consult `docs/DEVELOPMENT_STATUS.md` and `docs/SYSTEM_ARCHITECTURE.md` before proposing changes. Do not ask the user to repeat background already documented in `/docs`.
 
 ## 2. Strict Engineering & Safety Rules

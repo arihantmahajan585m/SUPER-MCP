@@ -1,10 +1,10 @@
 # GitHub Student Developer Pack Evaluation
 
-GROUNDPULSE AI maximizes legitimate student developer benefits under the Zero-Cost-First Policy. All quotas, renewal dates, and eligibility terms must be verified on the active GitHub account before relying on them for production workloads.
+SUPER-MCP maximizes legitimate student developer benefits under the Zero-Cost-First Policy. All quotas, renewal dates, and eligibility terms must be verified on the active GitHub account before relying on them for production workloads.
 
 ## Benefit Assessment
 
-| Benefit / Tool | Planned Usage in GROUNDPULSE AI | Known Constraints & Caveats | Verification Status |
+| Benefit / Tool | Planned Usage in SUPER-MCP | Known Constraints & Caveats | Verification Status |
 | :--- | :--- | :--- | :--- |
 | **GitHub Pro** | Private repositories, branch protection rules, required PR reviews, GitHub Pages | Tied to active student verification status | **To Be Verified** |
 | **GitHub Copilot Student** | In-editor code completions, boilerplate generation, test scaffolding | Code completions are unlimited under plan terms, **but Copilot Chat and agentic requests consume separate monthly AI-credit limits**. Do not assume unlimited agent usage | **To Be Verified** |
