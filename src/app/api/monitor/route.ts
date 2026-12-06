@@ -4,6 +4,15 @@ import { resolveAndValidatePublicUrl } from "@/lib/security/dns-ssrf";
 import { getSupabaseAdminClient, supabaseRestInsert } from "@/lib/supabase/admin";
 import { getAuthenticatedOperator } from "@/lib/supabase/auth";
 
+export async function GET(req: Request) {
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const authHeader = req.headers.get("authorization") ?? "";
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: "Authorized Vercel Cron request required." }, { status: 401 });
+  }
+  return POST(req);
+}
+
 export async function POST(req: Request) {
   const cronSecret = process.env.CRON_SECRET?.trim();
   const authHeader = req.headers.get("authorization") ?? "";
@@ -26,6 +35,8 @@ export async function POST(req: Request) {
     .from("monitoring_rules")
     .select("*")
     .eq("is_active", true)
+    .lte("next_check_at", new Date().toISOString())
+    .order("next_check_at", { ascending: true })
     .limit(10);
 
   if (rulesErr) {
@@ -37,7 +48,10 @@ export async function POST(req: Request) {
 
   for (const rule of rules ?? []) {
     const targetUrl = String(rule.target_url ?? "").trim();
-    if (!targetUrl) continue;
+    if (!targetUrl) {
+      results.push({ ruleId: rule.id, incidentId: rule.incident_id, status: "skipped_no_target_url" });
+      continue;
+    }
 
     const ssrf = await resolveAndValidatePublicUrl(targetUrl);
     if (!ssrf.valid || !ssrf.normalizedUrl) {

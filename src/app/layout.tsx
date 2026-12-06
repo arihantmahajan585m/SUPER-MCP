@@ -1,6 +1,9 @@
 ﻿import type { Metadata } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Suspense, type ReactNode } from "react";
 import { AppChrome } from "@/components/AppChrome";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { getAuthenticatedOperator } from "@/lib/supabase/auth";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,10 +23,35 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "SUPER-MCP · Evidence-Verified Civic Resolution Platform",
-  description:
-    "Discover community hazards, corroborate public evidence, enforce human approval gates, and require verified Proof of Resolution before closing any incident.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} · Evidence-Verified Civic Resolution Platform`,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    title: `${SITE_NAME} · Evidence-Verified Civic Resolution`,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} · Proof of Resolution`,
+    description: SITE_DESCRIPTION,
+  },
+  icons: {
+    icon: "/icon.svg",
+  },
 };
+
+async function AuthedAppChrome({ children }: { children: ReactNode }) {
+  const operator = await getAuthenticatedOperator();
+  return <AppChrome operator={operator}>{children}</AppChrome>;
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -32,7 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#F8F6F1] text-stone-900">
-        <AppChrome>{children}</AppChrome>
+        <Suspense fallback={<AppChrome operator={null}>{children}</AppChrome>}>
+          <AuthedAppChrome>{children}</AuthedAppChrome>
+        </Suspense>
       </body>
     </html>
   );

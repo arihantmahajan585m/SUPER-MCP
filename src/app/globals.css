@@ -40,3 +40,16 @@ body {
   background: #d6d3d1;
   border-radius: 9999px;
 }
+
+@media print {
+  header,
+  footer,
+  nav,
+  aside {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+}

@@ -97,15 +97,9 @@ function ActionGateControls({
 
 function ProofResolutionForm({
   incidentId,
-  incidentTitle,
-  currentStatus,
-  hasApprovedAction,
   canModerate,
 }: {
   incidentId: string;
-  incidentTitle: string;
-  currentStatus: string;
-  hasApprovedAction: boolean;
   canModerate: boolean;
 }) {
   const [state, formAction] = useActionState(submitProofAndResolve, initialGateState);
@@ -115,7 +109,6 @@ function ProofResolutionForm({
     name: string;
     storagePath: string;
     contentHash: string;
-    mediaType: string;
   } | null>(null);
 
   async function handleProofUpload(file: File | undefined) {
@@ -131,9 +124,8 @@ function ProofResolutionForm({
         error?: string;
         storagePath?: string;
         contentHash?: string;
-        mediaType?: string;
       };
-      if (!res.ok || !data.storagePath || !data.contentHash || !data.mediaType) {
+      if (!res.ok || !data.storagePath || !data.contentHash) {
         setUploadError(data.error ?? "Upload rejected.");
         setProofFile(null);
       } else {
@@ -141,7 +133,6 @@ function ProofResolutionForm({
           name: file.name,
           storagePath: data.storagePath,
           contentHash: data.contentHash,
-          mediaType: data.mediaType,
         });
       }
     } catch {
@@ -154,12 +145,8 @@ function ProofResolutionForm({
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="incidentId" value={incidentId} />
-      <input type="hidden" name="incidentTitle" value={incidentTitle} />
-      <input type="hidden" name="currentStatus" value={currentStatus} />
-      <input type="hidden" name="hasApprovedAction" value={String(hasApprovedAction)} />
       <input type="hidden" name="storagePath" value={proofFile?.storagePath ?? ""} />
       <input type="hidden" name="contentHash" value={proofFile?.contentHash ?? ""} />
-      <input type="hidden" name="mediaType" value={proofFile?.mediaType ?? ""} />
 
       <div className="grid gap-3 sm:grid-cols-12">
         <input
@@ -185,6 +172,7 @@ function ProofResolutionForm({
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
+            required
             disabled={uploading || !canModerate}
             onChange={(e) => void handleProofUpload(e.target.files?.[0])}
             className="text-[11px] text-stone-600 file:mr-2 file:rounded-full file:border file:border-stone-300 file:bg-white file:px-2.5 file:py-1 file:text-[11px] file:font-medium file:text-stone-800"
@@ -209,7 +197,7 @@ function ProofResolutionForm({
         <PendingButton
           idleLabel="Attach Proof & Mark Resolved →"
           pendingLabel="Recording Proof..."
-          disabled={!canModerate || uploading}
+          disabled={!canModerate || uploading || !proofFile}
           className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:from-amber-900 hover:to-amber-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
         />
       </div>
@@ -227,6 +215,7 @@ interface IncidentsQueueClientProps {
   reports: PublicReportRow[];
   operator: AuthenticatedOperator | null;
   error: string | null;
+  showDemoLogin: boolean;
 }
 
 export function IncidentsQueueClient({
@@ -239,6 +228,7 @@ export function IncidentsQueueClient({
   reports,
   operator,
   error,
+  showDemoLogin,
 }: IncidentsQueueClientProps) {
   const [statusFilter, setStatusFilter] = useState<"all" | "coordinating" | "resolved">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -247,6 +237,7 @@ export function IncidentsQueueClient({
 
   const [signInState, signInAction] = useActionState(signInWithPasswordAction, initialAuthState);
   const [signUpState, signUpAction] = useActionState(signUpCitizenAction, initialAuthState);
+  const [demoState, demoAction] = useActionState(signInDemoModeratorAction, initialAuthState);
 
   const canModerate = Boolean(operator?.isModerator);
 
@@ -362,13 +353,18 @@ export function IncidentsQueueClient({
                 </p>
               </div>
 
-              <form action={signInDemoModeratorAction}>
-                <PendingButton
-                  idleLabel="Sign In as Demo Coordinator (Moderator)"
-                  pendingLabel="Authenticating..."
-                  className="rounded-full bg-stone-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 cursor-pointer"
-                />
-              </form>
+              {showDemoLogin && (
+                <form action={demoAction}>
+                  <PendingButton
+                    idleLabel="Sign In as Demo Coordinator (Moderator)"
+                    pendingLabel="Authenticating..."
+                    className="rounded-full bg-stone-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 cursor-pointer"
+                  />
+                  {demoState.error && (
+                    <p className="mt-2 font-mono text-[11px] text-rose-700">{demoState.error}</p>
+                  )}
+                </form>
+              )}
             </div>
 
             <div className="border-t border-stone-100 pt-3 flex flex-wrap items-center justify-between gap-3">
@@ -568,7 +564,9 @@ export function IncidentsQueueClient({
                     </div>
 
                     <h2 className="font-editorial text-xl font-medium tracking-tight text-stone-900">
-                      {incident.title}
+                      <Link href={`/incidents/${incident.id}`} className="hover:underline">
+                        {incident.title}
+                      </Link>
                     </h2>
                     <p className="font-mono text-[11px] text-stone-500">
                       LOCATION: {locationMap[incident.id] ?? "Unspecified"}
@@ -776,9 +774,6 @@ export function IncidentsQueueClient({
                     ) : (
                       <ProofResolutionForm
                         incidentId={incident.id}
-                        incidentTitle={incident.title}
-                        currentStatus={incident.status}
-                        hasApprovedAction={hasApprovedAction}
                         canModerate={canModerate}
                       />
                     )}

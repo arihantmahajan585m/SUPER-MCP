@@ -26,7 +26,8 @@
 
 ## Phase 4: Automation, Testing & Sponsor Extensions
 - [x] Add automated security/domain test suite (`npm test`), GitHub Actions CI, and Dependabot configuration
-- [ ] Add Keploy API regression suites and CodeQL scanning
+- [x] Add CodeQL scanning in GitHub Actions
+- [ ] Add Keploy API regression suites
 - [ ] Connect external `n8n` cron trigger and remaining sponsor adapters (`Bitsbee Tree`, `Hooks`, `Bitsbee Ops`) once API keys are provisioned
 
 ## Phase 5: Edge Scaling & Production Hardening (200k Target)

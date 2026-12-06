@@ -14,6 +14,9 @@ A problem is never marked resolved simply because a user or AI agent claims it i
 - **AI & Intelligence:** Olostep (web research & crawl), Google Gemini (reasoning, claim comparison, structured verification)
 - **Automation & QA:** n8n, Keploy, GitHub Actions, Dependabot, CodeQL
 
+## Live deployment
+Production is published on Vercel at [https://super-mcp.vercel.app/](https://super-mcp.vercel.app/). After each `master` push, inspect `/status` and `/api/health` to confirm adapters are wired.
+
 ## Local Environment Setup
 1. **Scaffold & Verify Next.js:** Initialize Next.js App Router inside this workspace and verify `npm run dev` starts cleanly without peer dependency errors.
 2. **Configure Environment Variables:**

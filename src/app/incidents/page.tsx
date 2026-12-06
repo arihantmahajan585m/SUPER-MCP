@@ -1,6 +1,7 @@
 ﻿import { Suspense } from "react";
 import { getLiveIncidentsFeed } from "./actions";
 import { IncidentsQueueClient } from "@/components/IncidentsQueueClient";
+import { canEnableDemoOperatorLogin } from "@/lib/domain/auth";
 import { getAuthenticatedOperator } from "@/lib/supabase/auth";
 
 export const instant = false;
@@ -25,6 +26,10 @@ async function IncidentsContent() {
       reports={reports}
       operator={operator}
       error={error}
+      showDemoLogin={canEnableDemoOperatorLogin(
+        process.env.NODE_ENV,
+        process.env.DEMO_OPERATOR_PASSWORD
+      )}
     />
   );
 }

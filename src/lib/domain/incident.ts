@@ -29,6 +29,23 @@ export interface ResolutionCheckInput {
   hasHumanApproval: boolean;
 }
 
+export function formatCategoryLabel(category: string): string {
+  return category
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+export function buildPublicSlug(title: string, incidentId: string): string {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "");
+  return `${base || "incident"}-${incidentId.slice(0, 8)}`;
+}
+
 export function canTransitionToResolved(input: ResolutionCheckInput): {
   allowed: boolean;
   reason?: string;

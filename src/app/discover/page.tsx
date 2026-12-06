@@ -2,11 +2,29 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useActionState, useState } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import type { DiscoverActionState, DiscoverStreamMessage } from "@/lib/domain/discover";
 import { PROBLEM_CATEGORIES, type ProblemCategory } from "@/lib/domain/incident";
-import { submitDiscoverIncident, type DiscoverActionState } from "./actions";
 
 const initialState: DiscoverActionState = { ok: false };
+
+const PIPELINE_STEPS = [
+  ["01", "Zod, Magic-Byte & SSRF Sanitization"],
+  ["02", "Olostep Research Job + Idempotency Key"],
+  ["03", "AI Claim & Contradiction Extraction"],
+  ["04", "PostgreSQL Persistence + Audit Log"],
+  ["05", "Human Gate & Proof-of-Resolution Lock"],
+] as const;
+
+type PipelineStepStatus = "ready" | "running" | "completed" | "failed" | "waiting";
+
+const INITIAL_STEP_STATUSES: PipelineStepStatus[] = [
+  "ready",
+  "ready",
+  "ready",
+  "ready",
+  "waiting",
+];
 
 interface DemoPreset {
   slug: string;
@@ -63,7 +81,10 @@ function DiscoverInner() {
   const initialDemo = searchParams.get("demo");
   const matchedPreset = DEMO_PRESETS.find((p) => p.slug === initialDemo);
 
-  const [state, formAction, isPending] = useActionState(submitDiscoverIncident, initialState);
+  const [state, setState] = useState<DiscoverActionState>(initialState);
+  const [isPending, setIsPending] = useState(false);
+  const [activeStep, setActiveStep] = useState<number | null>(null);
+  const [stepStatuses, setStepStatuses] = useState<PipelineStepStatus[]>(INITIAL_STEP_STATUSES);
 
   const [title, setTitle] = useState(matchedPreset?.title ?? "");
   const [category, setCategory] = useState<ProblemCategory>(
@@ -124,6 +145,97 @@ function DiscoverInner() {
     }
   }
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isPending || uploading) return;
+
+    const formData = new FormData(event.currentTarget);
+    setState(initialState);
+    setStepStatuses([...INITIAL_STEP_STATUSES]);
+    setActiveStep(null);
+    setIsPending(true);
+    let currentStep: number | null = null;
+    let receivedResult = false;
+
+    const updateStep = (step: number, status: PipelineStepStatus) => {
+      setStepStatuses((current) =>
+        current.map((currentStatus, index) => (index === step - 1 ? status : currentStatus))
+      );
+      setActiveStep(status === "running" ? step : null);
+    };
+
+    const handleMessage = (message: DiscoverStreamMessage) => {
+      if (message.type === "progress") {
+        currentStep = message.status === "running" ? message.step : currentStep;
+        if (message.status !== "running" && currentStep === message.step) currentStep = null;
+        updateStep(message.step, message.status);
+        return;
+      }
+
+      if (message.type === "complete") {
+        receivedResult = true;
+        setState(message.state);
+        if (!message.state.ok && currentStep !== null) updateStep(currentStep, "failed");
+        return;
+      }
+
+      setState({ ok: false, error: message.error });
+      if (message.step) updateStep(message.step, "failed");
+    };
+
+    try {
+      const response = await fetch("/api/discover", { method: "POST", body: formData });
+      if (!response.ok || !response.body) {
+        const payload = (await response.json()) as {
+          error?: string;
+          fieldErrors?: Record<string, string[]>;
+        };
+        setState({
+          ok: false,
+          error: payload.error ?? "Could not start the verification pipeline.",
+          fieldErrors: payload.fieldErrors,
+        });
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      const processLine = (line: string) => {
+        if (!line.trim()) return;
+        handleMessage(JSON.parse(line) as DiscoverStreamMessage);
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+
+        let newlineIndex = buffer.indexOf("\n");
+        while (newlineIndex !== -1) {
+          processLine(buffer.slice(0, newlineIndex));
+          buffer = buffer.slice(newlineIndex + 1);
+          newlineIndex = buffer.indexOf("\n");
+        }
+
+        if (done) {
+          processLine(buffer);
+          break;
+        }
+      }
+
+      if (!receivedResult) {
+        setState({ ok: false, error: "The verification stream ended before returning a result." });
+        if (currentStep !== null) updateStep(currentStep, "failed");
+      }
+    } catch {
+      setState({ ok: false, error: "Network error while running the verification pipeline." });
+      if (currentStep !== null) updateStep(currentStep, "failed");
+    } finally {
+      setIsPending(false);
+    }
+  }
+
   return (
     <main className="space-y-6">
       {/* Header */}
@@ -177,7 +289,7 @@ function DiscoverInner() {
           </div>
 
           <form
-            action={formAction}
+            onSubmit={handleSubmit}
             className="rounded-2xl border border-stone-200 bg-white p-6 shadow-2xs space-y-4"
           >
             <input type="hidden" name="storagePath" value={uploadedFile?.storagePath ?? ""} />
@@ -364,7 +476,9 @@ function DiscoverInner() {
                 disabled={isPending || uploading}
                 className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:from-amber-900 hover:to-amber-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
-                {isPending ? "Investigating & Verifying..." : "Submit & Run Verification →"}
+                {isPending
+                  ? `Running step ${String(activeStep ?? 1).padStart(2, "0")} of 04...`
+                  : "Submit & Run Verification →"}
               </button>
             </div>
           </form>
@@ -377,32 +491,90 @@ function DiscoverInner() {
               <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
                 Verification Pipeline
               </span>
-              <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-0.5 font-mono text-[10px] text-stone-700">
-                {isPending ? "EXECUTING" : state.ok ? "COMPLETED" : "STANDBY"}
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
+                  isPending
+                    ? "border-amber-200 bg-amber-50 text-amber-900"
+                    : state.ok
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : state.error
+                        ? "border-rose-200 bg-rose-50 text-rose-800"
+                        : "border-stone-200 bg-[#FAF9F6] text-stone-700"
+                }`}
+              >
+                {isPending
+                  ? `STEP ${String(activeStep ?? 1).padStart(2, "0")} / 04`
+                  : state.ok
+                    ? "AWAITING HUMAN GATE"
+                    : state.error
+                      ? "NEEDS ATTENTION"
+                      : "STANDBY"}
               </span>
             </div>
 
             <ol className="space-y-2 text-xs">
-              {[
-                ["01", "Zod, Magic-Byte & SSRF Sanitization"],
-                ["02", "Olostep Research Job + Idempotency Key"],
-                ["03", "AI Claim & Contradiction Extraction"],
-                ["04", "PostgreSQL Persistence + Audit Log"],
-                ["05", "Human Gate & Proof-of-Resolution Lock"],
-              ].map(([num, label]) => (
-                <li
-                  key={num}
-                  className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-[#FAF9F6] px-3 py-2"
-                >
-                  <span className="text-stone-700">
-                    <span className="mr-2 font-mono text-stone-400">{num}</span>
-                    {label}
-                  </span>
-                  <span className="font-mono text-[10px] text-stone-500">
-                    {isPending ? "RUNNING..." : state.ok ? "DONE ✓" : "READY"}
-                  </span>
-                </li>
-              ))}
+              {PIPELINE_STEPS.map(([num, label], index) => {
+                const status = stepStatuses[index];
+                const completed = status === "completed";
+                const running = status === "running";
+                const failed = status === "failed";
+                const waitingForHuman = index === 4 && state.ok;
+                const statusLabel = completed
+                  ? "COMPLETED ✓"
+                  : running
+                    ? "→ RUNNING..."
+                    : failed
+                      ? "FAILED"
+                      : waitingForHuman
+                        ? "→ AWAITING HUMAN"
+                        : index === 4
+                          ? "LOCKED"
+                          : index === 0
+                            ? "READY →"
+                            : "QUEUED";
+
+                return (
+                  <li
+                    key={num}
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 transition-colors duration-300 ${
+                      completed
+                        ? "border-emerald-200 bg-emerald-50/80 text-emerald-900"
+                        : running
+                          ? "border-amber-300 bg-amber-50 text-amber-950"
+                          : failed
+                            ? "border-rose-200 bg-rose-50 text-rose-900"
+                            : waitingForHuman
+                              ? "border-amber-200 bg-amber-50/60 text-amber-900"
+                              : "border-stone-200/80 bg-[#FAF9F6] text-stone-700"
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span
+                        className={`mr-2 font-mono ${
+                          completed ? "text-emerald-700" : "text-stone-400"
+                        }`}
+                      >
+                        {completed ? "✓" : num}
+                      </span>
+                      {label}
+                    </span>
+                    <span
+                      aria-live={running ? "polite" : undefined}
+                      className={`shrink-0 font-mono text-[10px] ${
+                        completed
+                          ? "font-semibold text-emerald-800"
+                          : running
+                            ? "font-semibold text-amber-900"
+                            : failed
+                              ? "font-semibold text-rose-800"
+                              : "text-stone-500"
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
           </div>
 

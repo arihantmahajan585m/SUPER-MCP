@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AstraSidebarPanel } from "@/components/AstraChatbot";
+import type { AuthenticatedOperator } from "@/lib/supabase/auth";
 
 const PIPELINE_NAV = [
   { href: "/dashboard", label: "Room", icon: "⌂" },
@@ -14,6 +15,8 @@ const PIPELINE_NAV = [
 
 const EXECUTION_NAV = [
   { href: "/board", label: "Tracker Board", icon: "☷" },
+  { href: "/reports", label: "Certificates", icon: "▣" },
+  { href: "/status", label: "Status", icon: "◉" },
 ];
 
 const SUB_AGENTS = [
@@ -72,15 +75,37 @@ function getTermsServerSnapshot() {
   return true;
 }
 
-export function AppChrome({ children }: { children: ReactNode }) {
+export function AppChrome({
+  children,
+  operator,
+}: {
+  children: ReactNode;
+  operator: AuthenticatedOperator | null;
+}) {
   const pathname = usePathname();
   const isWelcome = pathname === "/";
   const [astraOpen, setAstraOpen] = useState(false);
+  const operatorInitials = (operator?.fullName ?? "Civic Operator")
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   useEffect(() => {
     const handler = () => setAstraOpen((prev) => !prev);
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setAstraOpen((prev) => !prev);
+      }
+    };
     window.addEventListener("supermcp-toggle-astra", handler);
-    return () => window.removeEventListener("supermcp-toggle-astra", handler);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("supermcp-toggle-astra", handler);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const termsAccepted = useSyncExternalStore(
@@ -132,15 +157,22 @@ export function AppChrome({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-2 rounded-full border border-stone-200 bg-[#FAF9F6] px-3 py-1">
+            <Link
+              href="/access"
+              className="hidden sm:flex items-center gap-2 rounded-full border border-stone-200 bg-[#FAF9F6] px-3 py-1"
+            >
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
-                OP
+                {operatorInitials}
               </span>
               <div className="leading-tight">
-                <div className="text-[11px] font-semibold text-stone-900">Civic Operator</div>
-                <div className="text-[9px] text-stone-500">Supabase Connected</div>
+                <div className="text-[11px] font-semibold text-stone-900">
+                  {operator?.fullName ?? "Guest operator"}
+                </div>
+                <div className="text-[9px] text-stone-500">
+                  {operator ? operator.globalRole : "Sign in to unlock gates"}
+                </div>
               </div>
-            </div>
+            </Link>
 
             <div className="hidden md:flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-medium text-stone-700">
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-emerald-600 font-mono text-[9px] font-bold text-emerald-700">
@@ -160,6 +192,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
             >
               <span>✦</span>
               <span>{astraOpen ? "Hide Astra" : "Ask Astra"}</span>
+              <span className="hidden xl:inline font-mono text-[9px] opacity-70">⌘K</span>
             </button>
           </div>
         </div>
@@ -207,7 +240,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
         className="flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-stone-200 bg-white px-4 py-2"
       >
         {[...PIPELINE_NAV, ...EXECUTION_NAV].map((item) => {
-          const active = pathname === item.href;
+          const active =
+            pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
           return (
             <Link
               key={item.href}
@@ -236,7 +270,9 @@ export function AppChrome({ children }: { children: ReactNode }) {
                 </p>
                 <nav className="mt-2 space-y-1">
                   {PIPELINE_NAV.map((item) => {
-                    const active = pathname === item.href;
+                    const active =
+                      pathname === item.href ||
+                      (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
                     return (
                       <Link
                         key={item.href}
@@ -261,7 +297,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
                 </p>
                 <nav className="mt-2 space-y-1">
                   {EXECUTION_NAV.map((item) => {
-                    const active = pathname === item.href;
+                    const active =
+                      pathname === item.href || pathname.startsWith(`${item.href}/`);
                     return (
                       <Link
                         key={item.href}
@@ -282,21 +319,21 @@ export function AppChrome({ children }: { children: ReactNode }) {
             </div>
 
             <div className="space-y-2.5 pt-4">
-              <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs">
+              <Link href="/access" className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs">
                 <div className="flex items-center gap-2.5">
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
-                    OP
+                    {operatorInitials}
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-stone-900">
-                      Human Operator
+                      {operator?.fullName ?? "Human Operator"}
                     </div>
                     <div className="truncate font-mono text-[10px] text-stone-500">
-                      HITL Gate Authority
+                      {operator ? `${operator.globalRole} session` : "HITL Gate Authority"}
                     </div>
                   </div>
                 </div>
-              </div>
+              </Link>
 
               <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs">
                 <div className="flex items-center justify-between">
@@ -356,6 +393,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
               </Link>
               <Link href="/board" className="hover:text-stone-950">
                 Board
+              </Link>
+              <Link href="/reports" className="hover:text-stone-950">
+                Certificates
+              </Link>
+              <Link href="/status" className="hover:text-stone-950">
+                Status
               </Link>
             </nav>
 

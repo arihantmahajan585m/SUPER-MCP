@@ -110,6 +110,12 @@ async function DashboardContent() {
           >
             Open Governance Gate →
           </Link>
+          <Link
+            href="/reports"
+            className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900 transition hover:border-emerald-400"
+          >
+            Public certificates
+          </Link>
         </div>
 
         {/* 4-Step Walkthrough */}

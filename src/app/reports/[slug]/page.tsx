@@ -1,9 +1,40 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PrintCertificateButton } from "@/components/PrintCertificateButton";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const instant = false;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const admin = getSupabaseAdminClient();
+  if (!admin) return { title: "Proof Certificate" };
+  const { data: report } = await admin
+    .from("public_reports")
+    .select("incident_id, public_slug")
+    .eq("public_slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (!report) return { title: "Certificate not found" };
+  const { data: incident } = await admin
+    .from("incidents")
+    .select("title")
+    .eq("id", report.incident_id)
+    .maybeSingle();
+  const title = incident?.title ?? "Verified civic resolution";
+  return {
+    title,
+    description: `Verified Proof-of-Resolution certificate published by ${SITE_NAME}.`,
+    alternates: { canonical: `${SITE_URL}/reports/${slug}` },
+  };
+}
 
 async function ReportContent({ slug }: { slug: string }) {
   const admin = getSupabaseAdminClient();
@@ -53,8 +84,21 @@ async function ReportContent({ slug }: { slug: string }) {
     (e) => e.evidence_stage === "proof_of_resolution"
   );
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "DigitalDocument",
+    name: incident.title,
+    datePublished: report.published_at,
+    identifier: report.public_slug,
+    publisher: SITE_NAME,
+  };
+
   return (
-    <main className="mx-auto max-w-4xl space-y-6">
+    <main className="mx-auto max-w-4xl space-y-6 print:max-w-none">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
         <div>
           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase text-emerald-800">
@@ -69,12 +113,15 @@ async function ReportContent({ slug }: { slug: string }) {
           </p>
         </div>
 
-        <Link
-          href="/incidents"
-          className="rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 hover:border-stone-500"
-        >
-          ← Back to Governance Queue
-        </Link>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Link
+            href={`/incidents/${incident.id}`}
+            className="rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 hover:border-stone-500"
+          >
+            View case file
+          </Link>
+          <PrintCertificateButton />
+        </div>
       </div>
 
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-2xs space-y-4">

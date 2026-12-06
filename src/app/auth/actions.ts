@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { canEnableDemoOperatorLogin } from "@/lib/domain/auth";
 import { getSupabaseAdminClient, getSupabaseAnonClient, supabaseRestInsert } from "@/lib/supabase/admin";
 import { SESSION_COOKIE_NAME } from "@/lib/supabase/auth";
 
@@ -67,9 +68,11 @@ export async function signInWithPasswordAction(
   });
 
   await setSessionCookie(data.session.access_token);
+  revalidatePath("/", "layout");
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
   revalidatePath("/discover");
+  revalidatePath("/access");
   return { ok: true };
 }
 
@@ -119,78 +122,77 @@ export async function signUpCitizenAction(
   }
 
   await setSessionCookie(sessionData.session.access_token);
+  revalidatePath("/", "layout");
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
   revalidatePath("/discover");
+  revalidatePath("/access");
   return { ok: true };
 }
 
-export async function signInDemoModeratorAction(): Promise<void> {
+export async function signInDemoModeratorAction(
+  previousState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  void previousState;
+  void formData;
+  const demoPassword = process.env.DEMO_OPERATOR_PASSWORD?.trim();
+  if (!demoPassword || !canEnableDemoOperatorLogin(process.env.NODE_ENV, demoPassword)) {
+    return {
+      ok: false,
+      error: "Demo moderator sign-in is available only in non-production environments when configured.",
+    };
+  }
+
   const anon = getSupabaseAnonClient();
   const admin = getSupabaseAdminClient();
-  if (!anon || !admin) return;
+  if (!anon || !admin) {
+    return { ok: false, error: "Supabase Auth is not configured." };
+  }
 
   const demoEmail = "coordinator@supermcp.demo";
-  const demoPassword = process.env.DEMO_OPERATOR_PASSWORD?.trim() || "SuperMcp#2026Demo";
-
-  let { data: signInData } = await anon.auth.signInWithPassword({
+  const { data: signInData, error: signInError } = await anon.auth.signInWithPassword({
     email: demoEmail,
     password: demoPassword,
   });
 
-  if (!signInData.session) {
-    const { data: listed } = await admin.auth.admin.listUsers();
-    const existing = listed?.users?.find((u) => u.email === demoEmail);
-
-    if (existing) {
-      await admin.auth.admin.updateUserById(existing.id, {
-        password: demoPassword,
-        email_confirm: true,
-        user_metadata: { full_name: "Lead Civic Coordinator" },
-      });
-    } else {
-      await admin.auth.admin.createUser({
-        email: demoEmail,
-        password: demoPassword,
-        email_confirm: true,
-        user_metadata: { full_name: "Lead Civic Coordinator" },
-      });
-    }
-
-    const retry = await anon.auth.signInWithPassword({
-      email: demoEmail,
-      password: demoPassword,
-    });
-    signInData = retry.data;
+  if (signInError || !signInData.session || !signInData.user) {
+    return { ok: false, error: signInError?.message ?? "Demo moderator account is unavailable." };
   }
 
-  if (signInData.session?.access_token && signInData.user) {
-    await admin.from("profiles").upsert({
-      id: signInData.user.id,
-      full_name: "Lead Civic Coordinator",
-      global_role: "moderator",
-    });
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("global_role")
+    .eq("id", signInData.user.id)
+    .maybeSingle();
 
-    await supabaseRestInsert("audit_logs", {
-      actor_profile_id: signInData.user.id,
-      actor_type: "user",
-      entity_table: "profiles",
-      entity_id: signInData.user.id,
-      action: "operator_session_authenticated",
-      after_state: { role: "moderator", email: demoEmail },
-    });
-
-    await setSessionCookie(signInData.session.access_token);
+  if (profileError || !profile || !["moderator", "super_admin"].includes(profile.global_role)) {
+    return { ok: false, error: "The configured demo account is not an authorized moderator." };
   }
 
+  await supabaseRestInsert("audit_logs", {
+    actor_profile_id: signInData.user.id,
+    actor_type: "user",
+    entity_table: "profiles",
+    entity_id: signInData.user.id,
+    action: "operator_session_authenticated",
+    after_state: { role: profile.global_role, email: demoEmail },
+  });
+
+  await setSessionCookie(signInData.session.access_token);
+  revalidatePath("/", "layout");
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
   revalidatePath("/trace");
+  revalidatePath("/access");
+  return { ok: true };
 }
 
 export async function signOutAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+  revalidatePath("/", "layout");
   revalidatePath("/incidents");
   revalidatePath("/dashboard");
+  revalidatePath("/access");
 }

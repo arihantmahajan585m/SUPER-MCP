@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import {
+  buildPublicSlug,
   canTransitionToResolved,
+  formatCategoryLabel,
   PROBLEM_CATEGORIES,
 } from "../src/lib/domain/incident.ts";
+import { canEnableDemoOperatorLogin } from "../src/lib/domain/auth.ts";
 import {
   checkSlidingWindowRateLimit,
   resetRateLimitStoreForTests,
@@ -89,6 +92,15 @@ describe("Two-Lock Proof-of-Resolution State Machine", () => {
   });
 });
 
+describe("Demo moderator login policy", () => {
+  it("requires a configured password and is always disabled in production", () => {
+    assert.equal(canEnableDemoOperatorLogin("development", undefined), false);
+    assert.equal(canEnableDemoOperatorLogin("development", "  "), false);
+    assert.equal(canEnableDemoOperatorLogin("development", "local-secret"), true);
+    assert.equal(canEnableDemoOperatorLogin("production", "local-secret"), false);
+  });
+});
+
 describe("Sliding-Window Rate Limiter", () => {
   afterEach(() => {
     resetRateLimitStoreForTests();
@@ -138,5 +150,13 @@ describe("Media Verification & Incident Zod Schema", () => {
     assert.equal(PROBLEM_CATEGORIES.length, 7);
     assert.equal(safePublicUrlSchema.safeParse("https://example.org/civic").success, true);
     assert.equal(safePublicUrlSchema.safeParse("http://127.0.0.1/secret").success, false);
+  });
+
+  it("formats categories and builds stable public certificate slugs", () => {
+    assert.equal(formatCategoryLabel("damaged_roads_potholes"), "Damaged Roads Potholes");
+    assert.equal(
+      buildPublicSlug("Sector 14 Storm Drain", "abcdef12-9999"),
+      "sector-14-storm-drain-abcdef12"
+    );
   });
 });

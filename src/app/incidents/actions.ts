@@ -1,8 +1,21 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import { canTransitionToResolved, type IncidentStatus } from "@/lib/domain/incident";
+import {
+  buildPublicSlug,
+  canTransitionToResolved,
+  INCIDENT_STATUSES,
+  type IncidentStatus,
+} from "@/lib/domain/incident";
 import { resolveAndValidatePublicUrl } from "@/lib/security/dns-ssrf";
+import {
+  ALLOWED_EVIDENCE_MIMES,
+  computeSha256Hex,
+  EVIDENCE_BUCKET,
+  MAX_EVIDENCE_BYTES,
+  mediaTypeForMime,
+  verifyFileMagicBytes,
+} from "@/lib/storage/evidence-storage";
 import {
   getSupabaseAdminClient,
   supabaseRestInsert,
@@ -17,13 +30,15 @@ export interface GateMutationState {
   message?: string;
 }
 
-function buildPublicSlug(title: string, incidentId: string): string {
-  const base = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  return `${base || "incident"}-${incidentId.slice(0, 8)}`;
+function revalidateWorkspace(incidentId?: string, publicSlug?: string) {
+  revalidatePath("/incidents");
+  revalidatePath("/dashboard");
+  revalidatePath("/trace");
+  revalidatePath("/board");
+  revalidatePath("/reports");
+  revalidatePath("/status");
+  if (incidentId) revalidatePath(`/incidents/${incidentId}`);
+  if (publicSlug) revalidatePath(`/reports/${publicSlug}`);
 }
 
 export async function approveProposedAction(
@@ -71,10 +86,7 @@ export async function approveProposedAction(
     after_state: { status: "approved", incidentId, approverEmail: operator.email },
   });
 
-  revalidatePath("/incidents");
-  revalidatePath("/dashboard");
-  revalidatePath("/trace");
-  revalidatePath("/board");
+  revalidateWorkspace(incidentId);
   return { ok: true, message: "Human Governance Gate approved." };
 }
 
@@ -125,10 +137,7 @@ export async function rejectProposedAction(
     after_state: { status: "rejected", incidentId, reason, approverEmail: operator.email },
   });
 
-  revalidatePath("/incidents");
-  revalidatePath("/dashboard");
-  revalidatePath("/trace");
-  revalidatePath("/board");
+  revalidateWorkspace(incidentId);
   return { ok: true, message: "Action rejected and logged." };
 }
 
@@ -145,25 +154,103 @@ export async function submitProofAndResolve(
   }
 
   const incidentId = String(formData.get("incidentId") ?? "").trim();
-  const incidentTitle = String(formData.get("incidentTitle") ?? "Civic Incident").trim();
   const proofNotes = String(formData.get("proofNotes") ?? "").trim();
   const rawProofUrl = String(formData.get("proofUrl") ?? "").trim();
   const storagePath = String(formData.get("storagePath") ?? "").trim() || null;
   const contentHash = String(formData.get("contentHash") ?? "").trim() || null;
-  const uploadedMediaType = String(formData.get("mediaType") ?? "").trim();
-  const currentStatus = String(formData.get("currentStatus") ?? "coordinating").trim();
-  const hasApprovedAction = formData.get("hasApprovedAction") === "true";
 
   if (!incidentId || !proofNotes) {
     return { ok: false, error: "Post-remediation inspection notes are required." };
   }
+  if (proofNotes.length > 2000) {
+    return {
+      ok: false,
+      error: "Post-remediation inspection notes must be 2000 characters or fewer.",
+    };
+  }
+
+  const admin = getSupabaseAdminClient();
+  if (!admin) {
+    return { ok: false, error: "Supabase is unavailable; Proof of Resolution was not recorded." };
+  }
+
+  const { data: incident, error: incidentError } = await admin
+    .from("incidents")
+    .select("title, status")
+    .eq("id", incidentId)
+    .maybeSingle();
+  if (incidentError) {
+    return { ok: false, error: `Could not verify incident state: ${incidentError.message}` };
+  }
+  if (!incident) {
+    return { ok: false, error: "Incident not found." };
+  }
+  if (!INCIDENT_STATUSES.includes(incident.status as IncidentStatus)) {
+    return { ok: false, error: "Incident has an invalid status and cannot be resolved." };
+  }
+
+  const { data: approvedActions, error: actionError } = await admin
+    .from("proposed_actions")
+    .select("id")
+    .eq("incident_id", incidentId)
+    .eq("status", "approved")
+    .limit(1);
+  if (actionError) {
+    return { ok: false, error: `Could not verify moderator approval: ${actionError.message}` };
+  }
+  const approvedActionId = approvedActions?.[0]?.id;
+  if (!approvedActionId) {
+    return { ok: false, error: "An approved Governance Gate action is required before resolution." };
+  }
+
+  const { data: approval, error: approvalError } = await admin
+    .from("approvals")
+    .select("id")
+    .eq("proposed_action_id", approvedActionId)
+    .eq("decision", "approved")
+    .maybeSingle();
+  if (approvalError) {
+    return { ok: false, error: `Could not verify approval record: ${approvalError.message}` };
+  }
+  if (!approval) {
+    return { ok: false, error: "The approved action has no matching human approval record." };
+  }
+
+  if (
+    !storagePath ||
+    !contentHash ||
+    storagePath.includes("..") ||
+    !/^proof_of_resolution\/[a-zA-Z0-9._-]+$/.test(storagePath)
+  ) {
+    return { ok: false, error: "Upload a post-remediation photo or PDF before resolving this incident." };
+  }
+
+  const { data: proofFile, error: proofFileError } = await admin.storage
+    .from(EVIDENCE_BUCKET)
+    .download(storagePath);
+  if (proofFileError || !proofFile) {
+    return { ok: false, error: "Uploaded Proof of Resolution file is unavailable." };
+  }
+
+  const proofBytes = new Uint8Array(await proofFile.arrayBuffer());
+  if (
+    proofBytes.length === 0 ||
+    proofBytes.length > MAX_EVIDENCE_BYTES ||
+    !ALLOWED_EVIDENCE_MIMES.has(proofFile.type) ||
+    !verifyFileMagicBytes(proofBytes, proofFile.type) ||
+    computeSha256Hex(proofBytes) !== contentHash
+  ) {
+    return {
+      ok: false,
+      error: "Uploaded proof file failed signature, size, or SHA-256 verification.",
+    };
+  }
 
   const gate = canTransitionToResolved({
-    currentStatus: currentStatus as IncidentStatus,
+    currentStatus: incident.status as IncidentStatus,
     hasVerifiedProofOfResolution: true,
-    hasHumanApproval: hasApprovedAction,
+    hasHumanApproval: true,
   });
-
   if (!gate.allowed) {
     return { ok: false, error: gate.reason ?? "Resolution gate locked." };
   }
@@ -177,25 +264,25 @@ export async function submitProofAndResolve(
     validatedUrl = ssrfCheck.normalizedUrl;
   }
 
-  const admin = getSupabaseAdminClient();
-  if (admin && contentHash) {
-    const { data: dup } = await admin
-      .from("evidence_items")
-      .select("id")
-      .eq("evidence_stage", "proof_of_resolution")
-      .eq("content_hash", contentHash)
-      .limit(1);
-    if (dup && dup.length > 0) {
-      return {
-        ok: false,
-        error: "Duplicate proof image rejected: SHA-256 hash already exists on another resolution.",
-      };
-    }
+  const { data: dup, error: duplicateError } = await admin
+    .from("evidence_items")
+    .select("id")
+    .eq("evidence_stage", "proof_of_resolution")
+    .eq("content_hash", contentHash)
+    .limit(1);
+  if (duplicateError) {
+    return { ok: false, error: `Could not check for duplicate proof: ${duplicateError.message}` };
+  }
+  if (dup && dup.length > 0) {
+    return {
+      ok: false,
+      error: "Duplicate proof image rejected: SHA-256 hash already exists on another resolution.",
+    };
   }
 
   let proofSourceId: string | null = null;
   if (validatedUrl) {
-    const { data: insertedSource } = await supabaseRestInsert<{ id: string }>(
+    const { data: insertedSource, error: sourceError } = await supabaseRestInsert<{ id: string }>(
       "evidence_sources",
       {
         incident_id: incidentId,
@@ -207,15 +294,13 @@ export async function submitProofAndResolve(
         reliability_score: 0.9,
       }
     );
+    if (sourceError) {
+      return { ok: false, error: `Failed to record proof reference: ${sourceError}` };
+    }
     proofSourceId = insertedSource?.[0]?.id ?? null;
   }
 
-  const resolvedMediaType =
-    storagePath && (uploadedMediaType === "image" || uploadedMediaType === "document")
-      ? uploadedMediaType
-      : validatedUrl
-      ? "web_snapshot"
-      : "text_claim";
+  const resolvedMediaType = mediaTypeForMime(proofFile.type);
 
   const resolvedAt = new Date().toISOString();
 
@@ -245,9 +330,9 @@ export async function submitProofAndResolve(
     return { ok: false, error: patchRes.error ?? "Failed to update incident status." };
   }
 
-  const publicSlug = buildPublicSlug(incidentTitle, incidentId);
+  const publicSlug = buildPublicSlug(incident.title, incidentId);
   const summaryMarkdown = [
-    `# Verified Civic Resolution: ${incidentTitle}`,
+    `# Verified Civic Resolution: ${incident.title}`,
     "",
     `- **Incident ID:** \`${incidentId}\``,
     `- **Verified At:** ${resolvedAt}`,
@@ -259,21 +344,22 @@ export async function submitProofAndResolve(
     .filter(Boolean)
     .join("\n");
 
-  if (admin) {
-    await admin.from("public_reports").upsert(
-      {
-        incident_id: incidentId,
-        public_slug: publicSlug,
-        external_page_url: `/reports/${publicSlug}`,
-        summary_markdown: summaryMarkdown,
-        is_published: true,
-        published_at: resolvedAt,
-      },
-      { onConflict: "incident_id" }
-    );
+  const { error: reportError } = await admin.from("public_reports").upsert(
+    {
+      incident_id: incidentId,
+      public_slug: publicSlug,
+      external_page_url: `/reports/${publicSlug}`,
+      summary_markdown: summaryMarkdown,
+      is_published: true,
+      published_at: resolvedAt,
+    },
+    { onConflict: "incident_id" }
+  );
+  if (reportError) {
+    return { ok: false, error: `Incident resolved, but certificate publication failed: ${reportError.message}` };
   }
 
-  await supabaseRestInsert("audit_logs", {
+  const { error: auditError } = await supabaseRestInsert("audit_logs", {
     actor_profile_id: operator.userId,
     actor_type: "user",
     entity_table: "incidents",
@@ -288,12 +374,11 @@ export async function submitProofAndResolve(
       publicSlug,
     },
   });
+  if (auditError) {
+    return { ok: false, error: `Incident resolved, but audit logging failed: ${auditError}` };
+  }
 
-  revalidatePath("/incidents");
-  revalidatePath("/dashboard");
-  revalidatePath("/trace");
-  revalidatePath("/board");
-  revalidatePath(`/reports/${publicSlug}`);
+  revalidateWorkspace(incidentId, publicSlug);
   return { ok: true, message: `Incident resolved & certificate published at /reports/${publicSlug}.` };
 }
 

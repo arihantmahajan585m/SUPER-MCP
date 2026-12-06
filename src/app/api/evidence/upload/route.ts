@@ -15,6 +15,7 @@ import {
   verifyFileMagicBytes,
 } from "@/lib/storage/evidence-storage";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getAuthenticatedOperator } from "@/lib/supabase/auth";
 
 export async function POST(req: Request) {
   const clientIp = extractClientIpFromHeaders(req.headers);
@@ -31,6 +32,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const operator = await getAuthenticatedOperator();
+  if (!operator) {
+    return NextResponse.json({ error: "Sign in before uploading evidence." }, { status: 401 });
+  }
+
   let formData: FormData;
   try {
     formData = await req.formData();
@@ -41,6 +47,12 @@ export async function POST(req: Request) {
   const file = formData.get("file");
   const stageRaw = String(formData.get("stage") ?? "initial_report");
   const stage = stageRaw === "proof_of_resolution" ? "proof_of_resolution" : "initial_report";
+  if (stage === "proof_of_resolution" && !operator.isModerator) {
+    return NextResponse.json(
+      { error: "Moderator authentication is required to upload resolution proof." },
+      { status: 403 }
+    );
+  }
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "No file provided." }, { status: 400 });
@@ -76,12 +88,19 @@ export async function POST(req: Request) {
 
   // Block reusing the exact same Proof of Resolution image across multiple incidents
   if (stage === "proof_of_resolution") {
-    const { data: existingProof } = await admin
+    const { data: existingProof, error: existingProofError } = await admin
       .from("evidence_items")
       .select("id, incident_id")
       .eq("evidence_stage", "proof_of_resolution")
       .eq("content_hash", contentHash)
       .limit(1);
+
+    if (existingProofError) {
+      return NextResponse.json(
+        { error: `Could not check for duplicate proof: ${existingProofError.message}` },
+        { status: 500 }
+      );
+    }
 
     if (existingProof && existingProof.length > 0) {
       return NextResponse.json(
