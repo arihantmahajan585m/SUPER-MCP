@@ -2,7 +2,7 @@
 
 import { discoverIncidentSchema } from "@/lib/validation/incident-schema";
 import { OlostepResearchAdapter } from "@/lib/adapters/research";
-import { GeminiReasoningAdapter } from "@/lib/adapters/reasoning";
+import { GroqReasoningAdapter } from "@/lib/adapters/reasoning";
 import { canTransitionToResolved } from "@/lib/domain/incident";
 
 export interface DiscoverActionState {
@@ -48,7 +48,7 @@ export async function submitDiscoverIncident(
     submittedUrls: parsed.data.referenceUrl ? [parsed.data.referenceUrl] : [],
   });
 
-  const verification = await new GeminiReasoningAdapter().verifyEvidence({
+  const verification = await new GroqReasoningAdapter().verifyEvidence({
     title: parsed.data.title,
     description: parsed.data.description,
     citations: research.citations,
