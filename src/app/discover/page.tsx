@@ -60,7 +60,7 @@ export default function DiscoverPage() {
 
       {state.ok && state.result && (
         <section className="mt-8 rounded-lg border border-neutral-200 bg-neutral-50 p-5 text-sm">
-          <h2 className="font-semibold">Pipeline Output (Offline Mock Mode)</h2>
+          <h2 className="font-semibold">Pipeline Output (Live Groq + Supabase)</h2>
           <ul className="mt-3 space-y-1.5">
             <li><strong>Incident State:</strong> {state.result.status}</li>
             <li><strong>Providers Used:</strong> Research ({state.result.researchProvider}) / Reasoning ({state.result.reasoningProvider})</li>

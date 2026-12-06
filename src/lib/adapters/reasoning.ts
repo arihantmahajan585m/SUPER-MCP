@@ -51,7 +51,7 @@ export class GroqReasoningAdapter implements ReasoningProvider {
       return this.offlineMock(params);
     }
 
-    const model = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+    const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
 
     try {
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
