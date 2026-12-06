@@ -36,26 +36,24 @@ export function AstraLauncher({
   if (open) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="group inline-flex items-center gap-2.5 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-amber-50 px-3.5 py-2 text-left shadow-lg shadow-stone-900/10 transition hover:border-amber-500 cursor-pointer"
-      >
-        <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-xs font-bold text-white shadow-xs">
-          ✦
-        </span>
-        <span className="flex flex-col leading-tight">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-900">
-            <span>Ask Astra</span>
-            <span className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[8px] font-semibold uppercase text-amber-900">
-              RAG AI
-            </span>
+    <button
+      type="button"
+      onClick={onToggle}
+      className="group inline-flex items-center gap-2.5 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-amber-50 px-3.5 py-2 text-left shadow-lg shadow-stone-900/10 transition hover:border-amber-500 cursor-pointer"
+    >
+      <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-xs font-bold text-white shadow-xs">
+        ✦
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-900">
+          <span>Ask Astra</span>
+          <span className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[8px] font-semibold uppercase text-amber-900">
+            RAG AI
           </span>
-          <span className="text-[10px] text-stone-500">Open right sidebar assistant</span>
         </span>
-      </button>
-    </div>
+        <span className="text-[10px] text-stone-500">Open right sidebar assistant</span>
+      </span>
+    </button>
   );
 }
 

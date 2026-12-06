@@ -98,15 +98,17 @@ export function AppChrome({ children }: { children: ReactNode }) {
             </aside>
           )}
         </div>
-        <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
+        <div className="fixed bottom-5 right-5 z-40">
+          <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F6F1] text-stone-900 selection:bg-stone-900 selection:text-white">
-      {/* Row 1: Top Executive Header */}
-      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-white/95 backdrop-blur-md">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#F8F6F1] text-stone-900 selection:bg-stone-900 selection:text-white">
+      {/* 1. HEADER (Top White Band) */}
+      <header className="shrink-0 z-40 border-b border-stone-200/90 bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/dashboard" className="flex items-center gap-2.5">
@@ -167,7 +169,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        {/* Row 2: Live Agent + Sub-Agents Strip */}
+        {/* Sub-Header Strip */}
         <div className="border-t border-stone-200/70 bg-[#FAF9F6]">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
@@ -207,7 +209,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
       {/* Mobile Nav Bar (< lg) */}
       <nav
         aria-label="Mobile workspace navigation"
-        className="flex lg:hidden items-center gap-1.5 overflow-x-auto border-b border-stone-200 bg-white px-4 py-2"
+        className="flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-stone-200 bg-white px-4 py-2"
       >
         {[...PIPELINE_NAV, ...EXECUTION_NAV].map((item) => {
           const active = pathname === item.href;
@@ -227,206 +229,185 @@ export function AppChrome({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      {/* Main 3-Pane Flex Shell: Left Sidebar + Center Workspace + Docked Right Astra Sidebar */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row gap-6 px-4 py-6 sm:px-6">
-        <aside className="hidden lg:flex w-56 shrink-0 flex-col justify-between">
-          <div className="space-y-6">
-            <div>
-              <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
-                Agent Pipeline
-              </p>
-              <nav className="mt-2 space-y-1">
-                {PIPELINE_NAV.map((item) => {
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
-                        active
-                          ? "bg-stone-950 text-white shadow-sm"
-                          : "text-stone-700 hover:bg-white hover:text-stone-950"
-                      }`}
-                    >
-                      <span className="font-mono text-xs opacity-75">{item.icon}</span>
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
+      {/* 2. MIDDLE WORKING ZONE (Bounded cleanly between Header and Footer) */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 min-h-0 flex-col lg:flex-row gap-6 px-4 py-5 sm:px-6">
+          {/* Left Navigation Sidebar */}
+          <aside className="hidden lg:flex w-56 shrink-0 flex-col justify-between overflow-y-auto mono-scroll pr-1">
+            <div className="space-y-5">
+              <div>
+                <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                  Agent Pipeline
+                </p>
+                <nav className="mt-2 space-y-1">
+                  {PIPELINE_NAV.map((item) => {
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                          active
+                            ? "bg-stone-950 text-white shadow-sm"
+                            : "text-stone-700 hover:bg-white hover:text-stone-950"
+                        }`}
+                      >
+                        <span className="font-mono text-xs opacity-75">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              <div>
+                <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                  Execution & Truth
+                </p>
+                <nav className="mt-2 space-y-1">
+                  {EXECUTION_NAV.map((item) => {
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                          active
+                            ? "bg-stone-950 text-white shadow-sm"
+                            : "text-stone-700 hover:bg-white hover:text-stone-950"
+                        }`}
+                      >
+                        <span className="font-mono text-xs opacity-75">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
             </div>
 
-            <div>
-              <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
-                Execution & Truth
-              </p>
-              <nav className="mt-2 space-y-1">
-                {EXECUTION_NAV.map((item) => {
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
-                        active
-                          ? "bg-stone-950 text-white shadow-sm"
-                          : "text-stone-700 hover:bg-white hover:text-stone-950"
-                      }`}
-                    >
-                      <span className="font-mono text-xs opacity-75">{item.icon}</span>
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          </div>
-
-          <div className="space-y-3 pt-6">
-            <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
-                  OP
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-stone-900">
-                    Human Operator
-                  </div>
-                  <div className="truncate font-mono text-[10px] text-stone-500">
-                    HITL Gate Authority
+            <div className="space-y-2.5 pt-4">
+              <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
+                    OP
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-stone-900">
+                      Human Operator
+                    </div>
+                    <div className="truncate font-mono text-[10px] text-stone-500">
+                      HITL Gate Authority
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-stone-900">
-                  6 Pipeline Stages Active
-                </span>
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-stone-900">
+                    6 Pipeline Stages Active
+                  </span>
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                </div>
+                <p className="mt-1 font-mono text-[10px] leading-relaxed text-stone-500">
+                  Discover → SSRF → Olostep → Critic → Gate → Resolve
+                </p>
               </div>
-              <p className="mt-1 font-mono text-[10px] leading-relaxed text-stone-500">
-                Discover → SSRF → Olostep → Critic → Gate → Resolve
-              </p>
             </div>
-          </div>
-        </aside>
-
-        {/* Main Center Workspace (automatically resizes when right sidebar opens) */}
-        <div className="@container min-w-0 flex-1">{children}</div>
-
-        {/* Docked Right Sidebar for Astra RAG Chatbot — zero overlap! */}
-        {astraOpen && (
-          <aside
-            aria-label="Astra RAG Right Sidebar"
-            className="order-first lg:order-last w-full lg:w-[350px] xl:w-[370px] shrink-0 h-[500px] lg:sticky lg:top-[116px] lg:h-[calc(100vh-140px)]"
-          >
-            <AstraSidebarPanel onClose={() => setAstraOpen(false)} />
           </aside>
+
+          {/* Center Working Area (scrolls smoothly inside the middle band) */}
+          <div className="@container min-w-0 flex-1 lg:overflow-y-auto mono-scroll pr-1 pb-4">
+            {children}
+          </div>
+
+          {/* Docked Right Sidebar for Astra RAG Chatbot (stays cleanly inside middle zone) */}
+          {astraOpen && (
+            <aside
+              aria-label="Astra RAG Right Sidebar"
+              className="order-first lg:order-last w-full lg:w-[350px] xl:w-[370px] shrink-0 h-[460px] lg:h-full min-h-0"
+            >
+              <AstraSidebarPanel onClose={() => setAstraOpen(false)} />
+            </aside>
+          )}
+        </div>
+
+        {/* Floating launcher inside the middle working zone so it sits ABOVE the white footer */}
+        {!astraOpen && (
+          <div className="hidden lg:block absolute bottom-4 right-6 z-30">
+            <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
+          </div>
         )}
       </div>
 
-      {/* White Background Platform Footer */}
-      <footer className="mt-auto border-t border-stone-200 bg-white text-stone-700">
-        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
-            {/* Brand & Mission */}
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="flex items-center gap-2.5">
-                <SuperMcpMark warm />
-                <div>
-                  <div className="font-editorial text-base font-semibold text-stone-900">
-                    SUPER-MCP
-                  </div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-stone-500">
-                    Discover · Investigate · Verify · Resolve
-                  </div>
-                </div>
-              </div>
-              <p className="max-w-md text-xs leading-relaxed text-stone-500">
-                Evidence-verified civic issue resolution platform. No incident closes on unverified
-                claims—every closure requires human approval plus corroborated Proof of Resolution.
-              </p>
+      {/* 3. FOOTER (Anchored White Background Band) */}
+      <footer className="shrink-0 z-30 border-t border-stone-200 bg-white text-stone-700">
+        <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Brand + Mission */}
+            <div className="flex items-center gap-3">
+              <span className="font-editorial text-sm font-semibold text-stone-900">
+                SUPER-MCP
+              </span>
+              <span className="hidden sm:inline text-stone-300">|</span>
+              <span className="text-[11px] text-stone-500">
+                Evidence-Verified Civic Resolution · Human approval &amp; post-remediation proof
+                required before closure.
+              </span>
             </div>
 
-            {/* Workspace Navigation */}
-            <div className="lg:col-span-3 space-y-2">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
-                Platform Modules
-              </div>
-              <ul className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-xs">
-                <li>
-                  <Link href="/dashboard" className="text-stone-600 hover:text-stone-950">
-                    Command Room
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/discover" className="text-stone-600 hover:text-stone-950">
-                    Ingest Hazard
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/incidents" className="text-stone-600 hover:text-stone-950">
-                    Governance Gate
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/trace" className="text-stone-600 hover:text-stone-950">
-                    Agent Trace
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/board" className="text-stone-600 hover:text-stone-950">
-                    Tracker Board
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/" className="text-stone-600 hover:text-stone-950">
-                    Welcome & Terms
-                  </Link>
-                </li>
-              </ul>
-            </div>
+            {/* Meaningful Module Links & Guardrails */}
+            <div className="flex flex-wrap items-center gap-3 text-[11px]">
+              <nav aria-label="Footer quick links" className="hidden md:flex items-center gap-3 font-medium text-stone-600">
+                <Link href="/dashboard" className="hover:text-stone-950">
+                  Room
+                </Link>
+                <Link href="/discover" className="hover:text-stone-950">
+                  Ingest
+                </Link>
+                <Link href="/incidents" className="hover:text-stone-950">
+                  Governance Gate
+                </Link>
+                <Link href="/trace" className="hover:text-stone-950">
+                  Agent Trace
+                </Link>
+                <Link href="/board" className="hover:text-stone-950">
+                  Tracker Board
+                </Link>
+              </nav>
 
-            {/* Active Guardrails & Telemetry */}
-            <div className="lg:col-span-4 space-y-2.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
-                Active Governance Guarantees
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                  Two-Lock Proof Enforced
-                </span>
-                <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-1 text-stone-700">
-                  SSRF Guard Active
-                </span>
-                <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-1 text-stone-700">
-                  PostgreSQL Audit Trail
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAstraOpen((prev) => !prev)}
-                  className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-900 transition hover:border-amber-500 cursor-pointer"
-                >
-                  ✦ Astra RAG: {astraOpen ? "Open" : "Launch"}
-                </button>
-              </div>
+              <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] text-emerald-800">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Two-Lock Proof Active
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setAstraOpen((prev) => !prev)}
+                className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-[10px] font-medium text-amber-900 transition hover:border-amber-500 cursor-pointer"
+              >
+                ✦ Astra RAG: {astraOpen ? "Open" : "Ask"}
+              </button>
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-[11px] font-mono text-stone-500">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 text-[10px] font-mono text-stone-400">
             <span>
-              © 2026 SUPER-MCP Platform · Evidence-Verified Civic Resolution · National Hackathon
-              Prototype
+              © 2026 SUPER-MCP Platform · Discover · Investigate · Verify · Resolve · National
+              Hackathon Prototype
             </span>
-            <span>Olostep Research · AI Critic · Supabase RLS · Astra RAG</span>
+            <span>SSRF Guard · PostgreSQL Audit Trail · Olostep · Groq AI · Astra RAG</span>
           </div>
         </div>
       </footer>
 
-      <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
+      {/* Mobile floating Astra launcher */}
+      {!astraOpen && (
+        <div className="lg:hidden fixed bottom-5 right-5 z-40">
+          <AstraLauncher open={astraOpen} onToggle={() => setAstraOpen(true)} />
+        </div>
+      )}
     </div>
   );
 }
