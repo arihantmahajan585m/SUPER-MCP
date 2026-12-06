@@ -350,7 +350,7 @@ export function AppChrome({
           </aside>
 
           {/* Center Working Area (scrolls smoothly inside the middle band) */}
-          <div className="@container min-w-0 flex-1 rounded-2xl bg-sky-50 p-4 lg:overflow-y-auto mono-scroll sm:p-5">
+          <div className="@container min-w-0 flex-1 rounded-2xl border border-black bg-sky-50 p-4 lg:overflow-y-auto mono-scroll sm:p-5">
             {children}
           </div>
 
