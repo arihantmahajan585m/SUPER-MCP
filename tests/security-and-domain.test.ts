@@ -19,6 +19,7 @@ import {
   safePublicUrlSchema,
   validatePublicHttpUrl,
 } from "../src/lib/validation/ssrf.ts";
+import { checkCrustdataContext } from "../src/lib/adapters/sponsors.ts";
 
 describe("SSRF Protection", () => {
   it("allows valid public HTTP and HTTPS URLs on standard ports", () => {
@@ -47,6 +48,62 @@ describe("SSRF Protection", () => {
       const check = validatePublicHttpUrl(url);
       assert.equal(check.valid, false, `Expected URL to be blocked: ${url}`);
     }
+  });
+});
+
+describe("Crustdata permissions health check", () => {
+  const originalApiKey = process.env.CRUSTDATA_API_KEY;
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    if (originalApiKey === undefined) {
+      delete process.env.CRUSTDATA_API_KEY;
+    } else {
+      process.env.CRUSTDATA_API_KEY = originalApiKey;
+    }
+    globalThis.fetch = originalFetch;
+  });
+
+  it("uses the free permissions endpoint and reports enabled company search access", async () => {
+    process.env.CRUSTDATA_API_KEY = "test-key";
+    let requestUrl = "";
+    let requestHeaders: HeadersInit | undefined;
+    globalThis.fetch = async (input, init) => {
+      requestUrl = String(input);
+      requestHeaders = init?.headers;
+      return new Response(
+        JSON.stringify({
+          endpoints: [{ path: "/company/search", status: "enabled" }],
+        }),
+        { status: 200 }
+      );
+    };
+
+    const result = await checkCrustdataContext("Municipal utility civic response");
+
+    assert.equal(
+      requestUrl,
+      "https://api.crustdata.com/account/endpoints?path=%2Fcompany%2Fsearch"
+    );
+    assert.equal(new Headers(requestHeaders).get("x-api-version"), "2025-11-01");
+    assert.equal(new Headers(requestHeaders).get("authorization"), "Bearer test-key");
+    assert.equal(result.status, "connected");
+  });
+
+  it("reports restricted when company search is disabled for the key", async () => {
+    process.env.CRUSTDATA_API_KEY = "test-key";
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          endpoints: [{ path: "/company/search", status: "disabled" }],
+        }),
+        { status: 200 }
+      );
+
+    const result = await checkCrustdataContext("Municipal utility civic response");
+
+    assert.equal(result.status, "restricted");
+    assert.match(result.note, /does not have access to \/company\/search/);
   });
 });
 

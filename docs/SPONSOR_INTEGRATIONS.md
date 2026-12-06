@@ -22,3 +22,4 @@
 - Every adapter must implement graceful degradation (e.g., returning structured `UNAVAILABLE` or `MOCK` status when its API key is unset).
 - All outbound requests from `Olostep` or webhook adapters must pass URL allowlist/SSRF validation.
 - Never commit API keys or paste them into client-side bundles.
+- The Crustdata status check uses its free `/account/endpoints` permissions API to verify `/company/search` access; it does not run a billable company search.

@@ -12,6 +12,10 @@ export interface CyberwaveStatus {
   note: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 export async function checkCrustdataContext(query: string): Promise<CrustdataEnrichment> {
   const apiKey = process.env.CRUSTDATA_API_KEY?.trim();
   if (!apiKey) {
@@ -24,22 +28,57 @@ export async function checkCrustdataContext(query: string): Promise<CrustdataEnr
   }
 
   try {
-    const res = await fetch("https://api.crustdata.com/screener/company/search", {
-      method: "POST",
+    const url = new URL("https://api.crustdata.com/account/endpoints");
+    url.searchParams.set("path", "/company/search");
+    const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+        "x-api-version": "2025-11-01",
       },
-      body: JSON.stringify({ query }),
       signal: AbortSignal.timeout(8000),
     });
 
-    if (res.status === 403) {
+    if (!res.ok) {
       return {
         enabled: true,
         status: "restricted",
         query,
-        note: `Crustdata returned HTTP 403 for "${query}" (check key permissions or plan endpoint).`,
+        note:
+          res.status === 401
+            ? "Crustdata rejected the configured API key (HTTP 401). Check the production key."
+            : `Crustdata permissions check returned HTTP ${res.status}.`,
+      };
+    }
+
+    const payload: unknown = await res.json();
+    const endpoints = isRecord(payload) ? payload.endpoints : null;
+    if (!Array.isArray(endpoints)) {
+      return {
+        enabled: true,
+        status: "restricted",
+        query,
+        note: "Crustdata permissions check returned an unexpected response.",
+      };
+    }
+
+    const companySearch = endpoints.find(
+      (endpoint) => isRecord(endpoint) && endpoint.path === "/company/search"
+    );
+    if (!isRecord(companySearch) || typeof companySearch.status !== "string") {
+      return {
+        enabled: true,
+        status: "restricted",
+        query,
+        note: "Crustdata permissions response did not include /company/search.",
+      };
+    }
+
+    if (companySearch.status !== "enabled") {
+      return {
+        enabled: true,
+        status: "restricted",
+        query,
+        note: "The configured Crustdata key does not have access to /company/search.",
       };
     }
 
@@ -47,9 +86,7 @@ export async function checkCrustdataContext(query: string): Promise<CrustdataEnr
       enabled: true,
       status: "connected",
       query,
-      note: res.ok
-        ? `Crustdata reachable for "${query}" (HTTP ${res.status}).`
-        : `Crustdata responded with HTTP ${res.status} for "${query}".`,
+      note: `Crustdata access verified for "${query}" via the free permissions endpoint.`,
     };
   } catch (err) {
     return {
