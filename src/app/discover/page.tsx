@@ -16,6 +16,14 @@ const PIPELINE_STEPS = [
   ["05", "Human Gate & Proof-of-Resolution Lock"],
 ] as const;
 
+const PIPELINE_STEP_DETAILS = [
+  "Validating report fields, evidence file signatures, and reference URL safety.",
+  "Researching public sources and collecting citations for the reported hazard.",
+  "Extracting claims and checking the gathered evidence for contradictions.",
+  "Saving the incident, evidence, and audit trail to PostgreSQL.",
+  "Automated checks are complete; the dossier is ready for human review.",
+] as const;
+
 type PipelineStepStatus = "ready" | "running" | "completed" | "failed" | "waiting";
 
 const INITIAL_STEP_STATUSES: PipelineStepStatus[] = [
@@ -84,8 +92,14 @@ function DiscoverInner() {
   const [state, setState] = useState<DiscoverActionState>(initialState);
   const [isPending, setIsPending] = useState(false);
   const [showExecution, setShowExecution] = useState(false);
-  const [activeStep, setActiveStep] = useState<number | null>(null);
   const [stepStatuses, setStepStatuses] = useState<PipelineStepStatus[]>(INITIAL_STEP_STATUSES);
+  const runningStepIndex = stepStatuses.findIndex((status) => status === "running");
+  const failedStepIndex = stepStatuses.findIndex((status) => status === "failed");
+  const lastCompletedStepIndex = stepStatuses.lastIndexOf("completed");
+  const displayedStep =
+    runningStepIndex >= 0
+      ? runningStepIndex + 1
+      : Math.min(Math.max(lastCompletedStepIndex + 2, 1), 4);
 
   const [title, setTitle] = useState(matchedPreset?.title ?? "");
   const [category, setCategory] = useState<ProblemCategory>(
@@ -116,7 +130,6 @@ function DiscoverInner() {
     setShowExecution(false);
     setState(initialState);
     setStepStatuses([...INITIAL_STEP_STATUSES]);
-    setActiveStep(null);
   }
 
   async function handleFileChange(file: File | undefined) {
@@ -160,7 +173,6 @@ function DiscoverInner() {
     const formData = new FormData(event.currentTarget);
     setState(initialState);
     setStepStatuses(["running", "ready", "ready", "ready", "waiting"]);
-    setActiveStep(1);
     setIsPending(true);
     setShowExecution(true);
     let currentStep: number | null = 1;
@@ -170,7 +182,6 @@ function DiscoverInner() {
       setStepStatuses((current) =>
         current.map((currentStatus, index) => (index === step - 1 ? status : currentStatus))
       );
-      setActiveStep(status === "running" ? step : null);
     };
 
     const handleMessage = (message: DiscoverStreamMessage) => {
@@ -207,7 +218,6 @@ function DiscoverInner() {
         if (payload.fieldErrors) {
           setShowExecution(false);
           setStepStatuses([...INITIAL_STEP_STATUSES]);
-          setActiveStep(null);
         } else if (currentStep !== null) {
           updateStep(currentStep, "failed");
         }
@@ -497,9 +507,7 @@ function DiscoverInner() {
                 disabled={isPending || uploading}
                 className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:from-amber-900 hover:to-amber-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
-                {isPending
-                  ? `Running step ${String(activeStep ?? 1).padStart(2, "0")} of 04...`
-                  : "Submit & Run Verification →"}
+                {isPending ? "Running verification..." : "Submit & Run Verification →"}
               </button>
             </div>
           </form>
@@ -508,263 +516,339 @@ function DiscoverInner() {
 
         {/* Right: Pipeline Status & Output Dossier */}
         <section className={`${showExecution ? "lg:col-span-12" : "lg:col-span-5"} space-y-4`}>
-          <div className={`rounded-2xl border border-stone-200 bg-white shadow-2xs ${
-            showExecution ? "space-y-4 p-6 sm:p-8" : "space-y-3 p-5"
-          }`}>
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
-                Verification Pipeline
-              </span>
-              <div className="flex items-center gap-2">
-                {showExecution && !isPending && (
-                  <button
-                    type="button"
-                    onClick={returnToReport}
-                    className="rounded-full border border-stone-300 bg-white px-3 py-1.5 font-mono text-[10px] font-medium text-stone-700 transition hover:border-stone-500 hover:text-stone-900"
-                  >
-                    ← Back to report
-                  </button>
-                )}
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
-                    isPending
-                      ? "border-amber-200 bg-amber-50 text-amber-900"
-                      : state.ok
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : state.error
-                          ? "border-rose-200 bg-rose-50 text-rose-800"
-                          : "border-stone-200 bg-[#FAF9F6] text-stone-700"
-                  }`}
-                >
-                  {isPending
-                    ? `STEP ${String(activeStep ?? 1).padStart(2, "0")} / 04`
-                    : state.ok
-                      ? "AWAITING HUMAN GATE"
-                      : state.error
-                        ? "NEEDS ATTENTION"
-                        : "STANDBY"}
-                </span>
-              </div>
-            </div>
-
-            {showExecution && state.error && (
+          <div
+            className={
+              showExecution ? "grid items-start gap-6 md:grid-cols-12" : "space-y-4"
+            }
+          >
+            <div className={showExecution ? "md:col-span-5" : ""}>
               <div
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"
+                className={`rounded-2xl border border-stone-200 bg-white shadow-2xs ${
+                  showExecution ? "space-y-4 p-6" : "space-y-3 p-5"
+                }`}
               >
-                <span className="font-mono font-semibold uppercase">Verification error: </span>
-                {state.error}
-              </div>
-            )}
-
-            <ol className={`space-y-2 ${showExecution ? "text-sm" : "text-xs"}`} aria-live="polite">
-              {PIPELINE_STEPS.map(([num, label], index) => {
-                const status = stepStatuses[index];
-                const completed = status === "completed";
-                const running = status === "running";
-                const failed = status === "failed";
-                const waitingForHuman = index === 4 && state.ok;
-                const statusLabel = completed
-                  ? "COMPLETED ✓"
-                  : running
-                    ? "→ RUNNING..."
-                    : failed
-                      ? "FAILED"
-                      : waitingForHuman
-                        ? "→ AWAITING HUMAN"
-                        : index === 4
-                          ? "LOCKED"
-                          : index === 0
-                            ? "READY →"
-                            : "QUEUED";
-
-                return (
-                  <li
-                    key={num}
-                    className={`flex items-center justify-between gap-3 rounded-xl border transition-colors duration-300 ${
-                      showExecution ? "px-4 py-3 sm:px-5" : "px-3 py-2"
-                    } ${
-                      completed
-                        ? "border-emerald-200 bg-emerald-50/80 text-emerald-900"
-                        : running
-                          ? "border-amber-300 bg-amber-50 text-amber-950"
-                          : failed
-                            ? "border-rose-200 bg-rose-50 text-rose-900"
-                            : waitingForHuman
-                              ? "border-amber-200 bg-amber-50/60 text-amber-900"
-                              : "border-stone-200/80 bg-[#FAF9F6] text-stone-700"
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span
-                        className={`mr-2 font-mono ${
-                          completed ? "text-emerald-700" : "text-stone-400"
-                        }`}
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
+                    Verification Pipeline
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {showExecution && !isPending && (
+                      <button
+                        type="button"
+                        onClick={returnToReport}
+                        className="rounded-full border border-stone-300 bg-white px-3 py-1.5 font-mono text-[10px] font-medium text-stone-700 transition hover:border-stone-500 hover:text-stone-900"
                       >
-                        {completed ? "✓" : num}
-                      </span>
-                      {label}
-                    </span>
+                        ← Back to report
+                      </button>
+                    )}
                     <span
-                      aria-live={running ? "polite" : undefined}
-                      className={`shrink-0 font-mono text-[10px] ${
-                        completed
-                          ? "font-semibold text-emerald-800"
-                          : running
-                            ? "font-semibold text-amber-900"
-                            : failed
-                              ? "font-semibold text-rose-800"
-                              : "text-stone-500"
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
+                        isPending
+                          ? "border-amber-200 bg-amber-50 text-amber-900"
+                          : state.ok
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : state.error
+                              ? "border-rose-200 bg-rose-50 text-rose-800"
+                              : "border-stone-200 bg-[#FAF9F6] text-stone-700"
                       }`}
                     >
-                      {statusLabel}
+                      {isPending
+                        ? `STEP ${String(displayedStep).padStart(2, "0")} / 04`
+                        : state.ok
+                          ? "AWAITING HUMAN GATE"
+                          : state.error
+                            ? "NEEDS ATTENTION"
+                            : "STANDBY"}
                     </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-
-          {state.ok && state.result ? (
-            <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
-                <div>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-stone-400">
-                    Verified Intake Dossier
-                  </span>
-                  <h2 className="font-editorial text-xl font-medium text-stone-900">
-                    Queued at Human Gate
-                  </h2>
-                </div>
-                <span className="rounded-full border border-stone-900 bg-stone-900 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">
-                  {state.result.status}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3">
-                  <div className="font-mono text-[10px] text-stone-400">PROVIDERS</div>
-                  <div className="mt-1 font-mono text-stone-800">
-                    {state.result.researchProvider} / {state.result.reasoningProvider}
                   </div>
                 </div>
-                <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3">
-                  <div className="font-mono text-[10px] text-stone-400">PROPOSED ACTION</div>
-                  <div className="mt-1 font-mono text-stone-900 font-semibold">
-                    {state.result.recommendedAction}
-                  </div>
-                </div>
-              </div>
 
-              <div>
-                <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span className="text-stone-500">AI CONFIDENCE SCORE</span>
-                  <span className="font-semibold text-stone-900">
-                    {Math.round(state.result.confidenceScore * 100)}%
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-stone-100">
-                  <div
-                    className="h-full rounded-full bg-stone-900 transition-all"
-                    style={{ width: `${Math.round(state.result.confidenceScore * 100)}%` }}
-                  />
-                </div>
-              </div>
+                <ol className={`space-y-2 ${showExecution ? "text-sm" : "text-xs"}`} aria-live="polite">
+                  {PIPELINE_STEPS.map(([num, label], index) => {
+                    const status = stepStatuses[index];
+                    const completed = status === "completed";
+                    const running = status === "running";
+                    const failed = status === "failed";
+                    const waitingForHuman = index === 4 && state.ok;
+                    const statusLabel = completed
+                      ? "COMPLETED ✓"
+                      : running
+                        ? "RUNNING..."
+                        : failed
+                          ? "FAILED"
+                          : waitingForHuman
+                            ? "AWAITING HUMAN"
+                            : index === 4
+                              ? "LOCKED"
+                              : index === 0
+                                ? "READY →"
+                                : "QUEUED";
 
-              <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3.5 text-xs leading-relaxed text-stone-700">
-                <div className="mb-1 font-mono text-[10px] uppercase text-stone-400">
-                  Verification Summary
-                </div>
-                {state.result.summary}
-              </div>
-
-              <div className="space-y-2.5 text-xs">
-                <div>
-                  <div className="font-mono text-[10px] uppercase text-stone-500">
-                    Extracted Claims ({state.result.extractedClaims.length})
-                  </div>
-                  <ul className="mt-1 space-y-1 text-stone-700">
-                    {state.result.extractedClaims.map((claim, idx) => (
+                    return (
                       <li
-                        key={idx}
-                        className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-1.5"
+                        key={num}
+                        className={`flex items-center justify-between gap-3 rounded-xl border transition-colors duration-300 ${
+                          showExecution ? "px-4 py-3 sm:px-5" : "px-3 py-2"
+                        } ${
+                          completed
+                            ? "border-emerald-200 bg-emerald-50/80 text-emerald-900"
+                            : running
+                              ? "border-amber-300 bg-amber-50 text-amber-950"
+                              : failed
+                                ? "border-rose-200 bg-rose-50 text-rose-900"
+                                : waitingForHuman
+                                  ? "border-amber-200 bg-amber-50/60 text-amber-900"
+                                  : "border-stone-200/80 bg-[#FAF9F6] text-stone-700"
+                        }`}
                       >
-                        • {claim}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div>
-                  <div className="font-mono text-[10px] uppercase text-stone-500">
-                    Contradictions Flagged ({state.result.contradictions.length})
-                  </div>
-                  {state.result.contradictions.length === 0 ? (
-                    <p className="mt-1 font-mono text-[11px] text-stone-500">
-                      0 source contradictions detected.
-                    </p>
-                  ) : (
-                    <ul className="mt-1 space-y-1 text-stone-800">
-                      {state.result.contradictions.map((c, idx) => (
-                        <li
-                          key={idx}
-                          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5"
+                        <span className="min-w-0">
+                          <span
+                            className={`mr-2 inline-flex w-5 justify-center font-mono ${
+                              running
+                                ? "font-bold text-amber-700"
+                                : completed
+                                  ? "text-emerald-700"
+                                  : "text-stone-400"
+                            }`}
+                          >
+                            {running ? "→" : completed ? "✓" : num}
+                          </span>
+                          {label}
+                        </span>
+                        <span
+                          aria-live={running ? "polite" : undefined}
+                          className={`shrink-0 font-mono text-[10px] ${
+                            completed
+                              ? "font-semibold text-emerald-800"
+                              : running
+                                ? "font-semibold text-amber-900"
+                                : failed
+                                  ? "font-semibold text-rose-800"
+                                  : "text-stone-500"
+                          }`}
                         >
-                          ! {c}
-                        </li>
-                      ))}
-                    </ul>
+                          {statusLabel}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+
+            <div className={showExecution ? "space-y-4 md:col-span-7" : "space-y-4"}>
+              {showExecution && state.error && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900"
+                >
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-rose-700">
+                    Verification stopped
+                  </p>
+                  <h2 className="mt-2 text-lg font-semibold">
+                    {failedStepIndex >= 0
+                      ? `Step ${String(failedStepIndex + 1).padStart(2, "0")} failed`
+                      : "Could not complete verification"}
+                  </h2>
+                  {failedStepIndex >= 0 && (
+                    <p className="mt-1 text-rose-800">
+                      {PIPELINE_STEPS[failedStepIndex][1]}
+                    </p>
+                  )}
+                  <p className="mt-3">{state.error}</p>
+                </div>
+              )}
+
+              {showExecution && isPending && (
+                <div
+                  aria-live="polite"
+                  className="rounded-2xl border border-amber-200 bg-white p-6 shadow-2xs sm:p-8"
+                >
+                  {runningStepIndex >= 0 ? (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-800">
+                          Currently running · Step {String(runningStepIndex + 1).padStart(2, "0")} of
+                          {" "}04
+                        </p>
+                        <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-mono text-[10px] font-semibold uppercase text-amber-900">
+                          <span className="size-2 animate-pulse rounded-full bg-amber-600" />
+                          Running
+                        </span>
+                      </div>
+                      <h2 className="font-editorial mt-5 text-2xl font-medium text-stone-900">
+                        {PIPELINE_STEPS[runningStepIndex][1]}
+                      </h2>
+                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-600">
+                        {PIPELINE_STEP_DETAILS[runningStepIndex]}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-800">
+                        Step {String(lastCompletedStepIndex + 1).padStart(2, "0")} completed
+                      </p>
+                      <h2 className="font-editorial mt-3 text-2xl font-medium text-stone-900">
+                        Moving to the next step
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                        The pipeline is preparing the next verification stage.
+                      </p>
+                    </>
                   )}
                 </div>
+              )}
 
-                {state.result.citations.length > 0 && (
-                  <div>
-                    <div className="font-mono text-[10px] uppercase text-stone-500">
-                      Corroborated Citations ({state.result.citationsCount})
+              {state.ok && state.result ? (
+                <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-stone-400">
+                        Verified Intake Dossier
+                      </span>
+                      <h2 className="font-editorial text-xl font-medium text-stone-900">
+                        Queued at Human Gate
+                      </h2>
                     </div>
-                    <ul className="mt-1 space-y-1.5">
-                      {state.result.citations.map((cit, idx) => (
-                        <li
-                          key={idx}
-                          className="rounded-lg border border-stone-200 bg-[#FAF9F6] p-2.5 text-[11px]"
-                        >
-                          <a
-                            href={cit.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-medium text-stone-900 underline underline-offset-4"
-                          >
-                            {cit.title}
-                          </a>
-                          <div className="mt-0.5 font-mono text-[10px] text-stone-500">
-                            {cit.domain} · {cit.sourceType}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    <span className="rounded-full border border-stone-900 bg-stone-900 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">
+                      {state.result.status}
+                    </span>
                   </div>
-                )}
-              </div>
 
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
-                  PROOF-OF-RESOLUTION GATE · LOCKED
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3">
+                      <div className="font-mono text-[10px] text-stone-400">PROVIDERS</div>
+                      <div className="mt-1 font-mono text-stone-800">
+                        {state.result.researchProvider} / {state.result.reasoningProvider}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3">
+                      <div className="font-mono text-[10px] text-stone-400">PROPOSED ACTION</div>
+                      <div className="mt-1 font-mono text-stone-900 font-semibold">
+                        {state.result.recommendedAction}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="text-stone-500">AI CONFIDENCE SCORE</span>
+                      <span className="font-semibold text-stone-900">
+                        {Math.round(state.result.confidenceScore * 100)}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-stone-100">
+                      <div
+                        className="h-full rounded-full bg-stone-900 transition-all"
+                        style={{ width: `${Math.round(state.result.confidenceScore * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3.5 text-xs leading-relaxed text-stone-700">
+                    <div className="mb-1 font-mono text-[10px] uppercase text-stone-400">
+                      Verification Summary
+                    </div>
+                    {state.result.summary}
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <div>
+                      <div className="font-mono text-[10px] uppercase text-stone-500">
+                        Extracted Claims ({state.result.extractedClaims.length})
+                      </div>
+                      <ul className="mt-1 space-y-1 text-stone-700">
+                        {state.result.extractedClaims.map((claim, idx) => (
+                          <li
+                            key={idx}
+                            className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-1.5"
+                          >
+                            • {claim}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <div className="font-mono text-[10px] uppercase text-stone-500">
+                        Contradictions Flagged ({state.result.contradictions.length})
+                      </div>
+                      {state.result.contradictions.length === 0 ? (
+                        <p className="mt-1 font-mono text-[11px] text-stone-500">
+                          0 source contradictions detected.
+                        </p>
+                      ) : (
+                        <ul className="mt-1 space-y-1 text-stone-800">
+                          {state.result.contradictions.map((c, idx) => (
+                            <li
+                              key={idx}
+                              className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5"
+                            >
+                              ! {c}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    {state.result.citations.length > 0 && (
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-stone-500">
+                          Corroborated Citations ({state.result.citationsCount})
+                        </div>
+                        <ul className="mt-1 space-y-1.5">
+                          {state.result.citations.map((cit, idx) => (
+                            <li
+                              key={idx}
+                              className="rounded-lg border border-stone-200 bg-[#FAF9F6] p-2.5 text-[11px]"
+                            >
+                              <a
+                                href={cit.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-medium text-stone-900 underline underline-offset-4"
+                              >
+                                {cit.title}
+                              </a>
+                              <div className="mt-0.5 font-mono text-[10px] text-stone-500">
+                                {cit.domain} · {cit.sourceType}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+                      PROOF-OF-RESOLUTION GATE · LOCKED
+                    </div>
+                    <p className="mt-1 text-stone-700">{state.result.resolutionGatePreview.reason}</p>
+                    <Link
+                      href="/incidents"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:from-amber-900 hover:to-amber-800"
+                    >
+                      Approve & Attach Proof in Governance Gate →
+                    </Link>
+                  </div>
                 </div>
-                <p className="mt-1 text-stone-700">{state.result.resolutionGatePreview.reason}</p>
-                <Link
-                  href="/incidents"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:from-amber-900 hover:to-amber-800"
-                >
-                  Approve & Attach Proof in Governance Gate →
-                </Link>
-              </div>
+              ) : showExecution ? (
+                !isPending &&
+                !state.error && (
+                  <div className="rounded-2xl border border-stone-200 bg-white p-6 text-sm text-stone-600">
+                    Verification finished without returning a dossier. Return to the report and try
+                    again.
+                  </div>
+                )
+              ) : (
+                <div className="rounded-2xl border border-dashed border-stone-300 bg-white/70 p-6 text-center text-xs text-stone-500">
+                  Load a sample scenario or submit a hazard report on the left to execute live web
+                  corroboration and AI claim extraction.
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-stone-300 bg-white/70 p-6 text-center text-xs text-stone-500">
-              Load a sample scenario or submit a hazard report on the left to execute live web
-              corroboration and AI claim extraction.
-            </div>
-          )}
+          </div>
         </section>
       </div>
     </main>
