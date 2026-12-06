@@ -1,13 +1,15 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useActionState, useState } from "react";
 import { PROBLEM_CATEGORIES, type ProblemCategory } from "@/lib/domain/incident";
 import { submitDiscoverIncident, type DiscoverActionState } from "./actions";
 
 const initialState: DiscoverActionState = { ok: false };
 
 interface DemoPreset {
+  slug: string;
   label: string;
   title: string;
   category: ProblemCategory;
@@ -18,7 +20,8 @@ interface DemoPreset {
 
 const DEMO_PRESETS: DemoPreset[] = [
   {
-    label: "Storm Drain Collapse",
+    slug: "storm-drain",
+    label: "Sector 14 Storm Drain",
     title: "Collapsed storm drain grate near Sector 14 school crossing",
     category: "damaged_roads_potholes",
     locationText: "Sector 14 Main Arterial, Gate 2 Crossing, Ward 19",
@@ -27,6 +30,7 @@ const DEMO_PRESETS: DemoPreset[] = [
     referenceUrl: "",
   },
   {
+    slug: "water-main",
     label: "Water Main Contamination",
     title: "Burst drinking water pipeline mixing with stormwater drain",
     category: "water_shortage_leakage",
@@ -36,7 +40,8 @@ const DEMO_PRESETS: DemoPreset[] = [
     referenceUrl: "",
   },
   {
-    label: "Exposed Transformer",
+    slug: "transformer",
+    label: "Exposed 11kV Transformer",
     title: "Unlatched 11kV feeder pillar with exposed live busbars",
     category: "electricity_interruption",
     locationText: "Nehru Bus Bay East Corner, Substation Feeder 07",
@@ -53,14 +58,20 @@ function formatCategoryLabel(cat: string): string {
     .join(" ");
 }
 
-export default function DiscoverPage() {
+function DiscoverInner() {
+  const searchParams = useSearchParams();
+  const initialDemo = searchParams.get("demo");
+  const matchedPreset = DEMO_PRESETS.find((p) => p.slug === initialDemo);
+
   const [state, formAction, isPending] = useActionState(submitDiscoverIncident, initialState);
 
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<ProblemCategory>(PROBLEM_CATEGORIES[0]);
-  const [locationText, setLocationText] = useState("");
-  const [description, setDescription] = useState("");
-  const [referenceUrl, setReferenceUrl] = useState("");
+  const [title, setTitle] = useState(matchedPreset?.title ?? "");
+  const [category, setCategory] = useState<ProblemCategory>(
+    matchedPreset?.category ?? PROBLEM_CATEGORIES[0]
+  );
+  const [locationText, setLocationText] = useState(matchedPreset?.locationText ?? "");
+  const [description, setDescription] = useState(matchedPreset?.description ?? "");
+  const [referenceUrl, setReferenceUrl] = useState(matchedPreset?.referenceUrl ?? "");
 
   function loadPreset(preset: DemoPreset) {
     setTitle(preset.title);
@@ -71,51 +82,50 @@ export default function DiscoverPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-800/90 pb-6">
-        <div className="space-y-1.5">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-sky-400">
-            02 / Intake & Live Verification
+    <main className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200/90 pb-5">
+        <div>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
+            Ingest · Stage 01–03
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Discover & Corroborate Hazard
+          <h1 className="font-editorial mt-1 text-3xl font-medium tracking-tight text-stone-900">
+            Report & Corroborate Hazard
           </h1>
-          <p className="max-w-2xl text-sm text-zinc-400">
-            Submit structured location, hazard details, and an optional public URL. Every report
-            passes SSRF validation, Olostep corroboration, and AI claim extraction—never closing
-            without human approval and Proof of Resolution.
+          <p className="mt-1 max-w-2xl text-xs text-stone-600">
+            Submit structured hazard details and an optional public URL. Every report runs SSRF
+            validation, Olostep corroboration, and AI claim extraction before queuing at the human
+            governance gate.
           </p>
         </div>
 
         <Link
           href="/incidents"
-          className="rounded-full border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-300 transition hover:border-amber-400 hover:bg-amber-500/20"
+          className="rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 transition hover:border-stone-500"
         >
-          Open Governance Queue →
+          Open Governance Gate →
         </Link>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left: Intake Form */}
-        <section className="lg:col-span-7 space-y-5">
-          {/* Quick Demo Presets */}
-          <div className="rounded-2xl border border-sky-500/25 bg-[#0B101B] p-4">
+        <section className="lg:col-span-7 space-y-4">
+          <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-sky-300">
-                Quick Demo Scenarios
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                Sample Civic Scenarios
               </span>
-              <span className="font-mono text-[10px] text-zinc-400">
-                1-Click Populate for Live Pitch
+              <span className="font-mono text-[10px] text-stone-400">
+                1-Click Load for Demo
               </span>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {DEMO_PRESETS.map((preset) => (
                 <button
-                  key={preset.label}
+                  key={preset.slug}
                   type="button"
                   onClick={() => loadPreset(preset)}
-                  className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:border-sky-400 hover:bg-sky-400 hover:text-zinc-950 cursor-pointer"
+                  className="rounded-full border border-stone-200 bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-stone-800 transition hover:border-stone-900 hover:bg-stone-900 hover:text-white cursor-pointer"
                 >
                   + {preset.label}
                 </button>
@@ -125,12 +135,12 @@ export default function DiscoverPage() {
 
           <form
             action={formAction}
-            className="rounded-2xl border border-zinc-800 bg-[#0B101B] p-6 space-y-5"
+            className="rounded-2xl border border-stone-200 bg-white p-6 shadow-2xs space-y-4"
           >
             <div>
               <label
                 htmlFor="title"
-                className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-700"
               >
                 Issue Title
               </label>
@@ -141,10 +151,10 @@ export default function DiscoverPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Collapsed storm drain cover near main crosswalk"
-                className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
               />
               {state.fieldErrors?.title && (
-                <p className="mt-1.5 font-mono text-xs text-rose-400">
+                <p className="mt-1 font-mono text-xs text-rose-700">
                   {state.fieldErrors.title[0]}
                 </p>
               )}
@@ -154,7 +164,7 @@ export default function DiscoverPage() {
               <div>
                 <label
                   htmlFor="category"
-                  className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                  className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-700"
                 >
                   Hazard Category
                 </label>
@@ -163,10 +173,10 @@ export default function DiscoverPage() {
                   name="category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ProblemCategory)}
-                  className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-stone-900 focus:border-stone-900 focus:bg-white focus:outline-none"
                 >
                   {PROBLEM_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat} className="bg-zinc-950 text-white">
+                    <option key={cat} value={cat}>
                       {formatCategoryLabel(cat)}
                     </option>
                   ))}
@@ -176,7 +186,7 @@ export default function DiscoverPage() {
               <div>
                 <label
                   htmlFor="locationText"
-                  className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                  className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-700"
                 >
                   Location / Landmark
                 </label>
@@ -187,10 +197,10 @@ export default function DiscoverPage() {
                   value={locationText}
                   onChange={(e) => setLocationText(e.target.value)}
                   placeholder="Street, ward, or landmark"
-                  className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
                 />
                 {state.fieldErrors?.locationText && (
-                  <p className="mt-1.5 font-mono text-xs text-rose-400">
+                  <p className="mt-1 font-mono text-xs text-rose-700">
                     {state.fieldErrors.locationText[0]}
                   </p>
                 )}
@@ -200,7 +210,7 @@ export default function DiscoverPage() {
             <div>
               <label
                 htmlFor="description"
-                className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-700"
               >
                 Hazard Description & Observed Impact
               </label>
@@ -212,10 +222,10 @@ export default function DiscoverPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe physical damage, duration, safety risk, and visible landmarks..."
-                className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
               />
               {state.fieldErrors?.description && (
-                <p className="mt-1.5 font-mono text-xs text-rose-400">
+                <p className="mt-1 font-mono text-xs text-rose-700">
                   {state.fieldErrors.description[0]}
                 </p>
               )}
@@ -225,12 +235,12 @@ export default function DiscoverPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="referenceUrl"
-                  className="block font-mono text-xs uppercase tracking-wider text-zinc-300"
+                  className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-700"
                 >
                   Public Reference URL (Optional)
                 </label>
-                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                  SSRF GUARD ACTIVE
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-800">
+                  SSRF Guard Active
                 </span>
               </div>
               <input
@@ -239,58 +249,49 @@ export default function DiscoverPage() {
                 value={referenceUrl}
                 onChange={(e) => setReferenceUrl(e.target.value)}
                 placeholder="https://example.org/civic-notice"
-                className="mt-2 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
               />
-              <p className="mt-1.5 text-[11px] text-zinc-500">
+              <p className="mt-1 text-[11px] text-stone-500">
                 Only public HTTP/HTTPS URLs on ports 80/443 are permitted. Private IPs, localhost,
-                and metadata endpoints are rejected.
+                and metadata endpoints are blocked.
               </p>
               {state.fieldErrors?.referenceUrl && (
-                <p className="mt-1.5 font-mono text-xs text-rose-400">
+                <p className="mt-1 font-mono text-xs text-rose-700">
                   {state.fieldErrors.referenceUrl[0]}
                 </p>
               )}
             </div>
 
             {state.error && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3.5 text-xs text-rose-200">
-                <span className="font-mono uppercase text-rose-400">Validation / Error: </span>
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                <span className="font-mono font-semibold uppercase">Error: </span>
                 {state.error}
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-              <span className="font-mono text-[11px] text-zinc-400">
-                Target state after intake:{" "}
-                <strong className="text-amber-300">COORDINATING</strong>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
+              <span className="font-mono text-[11px] text-stone-500">
+                Target state: <strong className="text-stone-900">COORDINATING</strong>
               </span>
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-6 py-2.5 text-xs font-semibold text-zinc-950 shadow-sm transition hover:from-emerald-400 hover:to-teal-300 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:from-amber-900 hover:to-amber-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
-                {isPending ? "Running Research & AI Critic..." : "Submit & Run Verification →"}
+                {isPending ? "Investigating & Verifying..." : "Submit & Run Verification →"}
               </button>
             </div>
           </form>
         </section>
 
-        {/* Right: Live Verification Pipeline & Dossier */}
-        <section className="lg:col-span-5 space-y-5">
-          <div className="rounded-2xl border border-zinc-800 bg-[#0B101B] p-5 space-y-3">
+        {/* Right: Pipeline Status & Output Dossier */}
+        <section className="lg:col-span-5 space-y-4">
+          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-zinc-200">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
                 Verification Pipeline
               </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] ${
-                  isPending
-                    ? "bg-sky-500/20 text-sky-300 animate-pulse"
-                    : state.ok
-                    ? "bg-emerald-500/20 text-emerald-300"
-                    : "bg-zinc-900 text-zinc-400"
-                }`}
-              >
+              <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-0.5 font-mono text-[10px] text-stone-700">
                 {isPending ? "EXECUTING" : state.ok ? "COMPLETED" : "STANDBY"}
               </span>
             </div>
@@ -305,21 +306,13 @@ export default function DiscoverPage() {
               ].map(([num, label]) => (
                 <li
                   key={num}
-                  className="flex items-center justify-between rounded-xl border border-zinc-800/80 bg-zinc-950/90 px-3 py-2"
+                  className="flex items-center justify-between rounded-xl border border-stone-200/80 bg-[#FAF9F6] px-3 py-2"
                 >
-                  <span className="text-zinc-300">
-                    <span className="mr-2 font-mono text-sky-400">{num}</span>
+                  <span className="text-stone-700">
+                    <span className="mr-2 font-mono text-stone-400">{num}</span>
                     {label}
                   </span>
-                  <span
-                    className={`font-mono text-[10px] ${
-                      isPending
-                        ? "text-sky-300"
-                        : state.ok
-                        ? "text-emerald-400"
-                        : "text-zinc-500"
-                    }`}
-                  >
+                  <span className="font-mono text-[10px] text-stone-500">
                     {isPending ? "RUNNING..." : state.ok ? "DONE ✓" : "READY"}
                   </span>
                 </li>
@@ -328,31 +321,31 @@ export default function DiscoverPage() {
           </div>
 
           {state.ok && state.result ? (
-            <div className="rounded-2xl border border-emerald-500/35 bg-[#0B101B] p-6 space-y-5 shadow-lg shadow-emerald-950/20">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
+            <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
                 <div>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-400">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-stone-400">
                     Verified Intake Dossier
                   </span>
-                  <h2 className="text-base font-semibold text-white">
-                    Incident Queued for Human Gate
+                  <h2 className="font-editorial text-xl font-medium text-stone-900">
+                    Queued at Human Gate
                   </h2>
                 </div>
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-semibold uppercase text-amber-300">
+                <span className="rounded-full border border-stone-900 bg-stone-900 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">
                   {state.result.status}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
-                  <div className="font-mono text-[10px] text-zinc-500">PROVIDERS</div>
-                  <div className="mt-1 font-mono text-sky-300">
+                <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3">
+                  <div className="font-mono text-[10px] text-stone-400">PROVIDERS</div>
+                  <div className="mt-1 font-mono text-stone-800">
                     {state.result.researchProvider} / {state.result.reasoningProvider}
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
-                  <div className="font-mono text-[10px] text-zinc-500">PROPOSED ACTION</div>
-                  <div className="mt-1 font-mono text-emerald-300">
+                <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3">
+                  <div className="font-mono text-[10px] text-stone-400">PROPOSED ACTION</div>
+                  <div className="mt-1 font-mono text-stone-900 font-semibold">
                     {state.result.recommendedAction}
                   </div>
                 </div>
@@ -360,36 +353,36 @@ export default function DiscoverPage() {
 
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span className="text-zinc-400">AI CONFIDENCE SCORE</span>
-                  <span className="text-emerald-300">
+                  <span className="text-stone-500">AI CONFIDENCE SCORE</span>
+                  <span className="font-semibold text-stone-900">
                     {Math.round(state.result.confidenceScore * 100)}%
                   </span>
                 </div>
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-stone-100">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all"
+                    className="h-full rounded-full bg-stone-900 transition-all"
                     style={{ width: `${Math.round(state.result.confidenceScore * 100)}%` }}
                   />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 text-xs leading-relaxed text-zinc-300">
-                <div className="mb-1 font-mono text-[10px] uppercase text-sky-400">
+              <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3.5 text-xs leading-relaxed text-stone-700">
+                <div className="mb-1 font-mono text-[10px] uppercase text-stone-400">
                   Verification Summary
                 </div>
                 {state.result.summary}
               </div>
 
-              <div className="space-y-3 text-xs">
+              <div className="space-y-2.5 text-xs">
                 <div>
-                  <div className="font-mono text-[10px] uppercase text-emerald-400">
+                  <div className="font-mono text-[10px] uppercase text-stone-500">
                     Extracted Claims ({state.result.extractedClaims.length})
                   </div>
-                  <ul className="mt-1.5 space-y-1 text-zinc-300">
+                  <ul className="mt-1 space-y-1 text-stone-700">
                     {state.result.extractedClaims.map((claim, idx) => (
                       <li
                         key={idx}
-                        className="rounded-lg border border-zinc-800/80 bg-zinc-950 px-3 py-1.5"
+                        className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-1.5"
                       >
                         • {claim}
                       </li>
@@ -398,19 +391,19 @@ export default function DiscoverPage() {
                 </div>
 
                 <div>
-                  <div className="font-mono text-[10px] uppercase text-amber-400">
+                  <div className="font-mono text-[10px] uppercase text-stone-500">
                     Contradictions Flagged ({state.result.contradictions.length})
                   </div>
                   {state.result.contradictions.length === 0 ? (
-                    <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                    <p className="mt-1 font-mono text-[11px] text-stone-500">
                       0 source contradictions detected.
                     </p>
                   ) : (
-                    <ul className="mt-1.5 space-y-1 text-amber-200">
+                    <ul className="mt-1 space-y-1 text-stone-800">
                       {state.result.contradictions.map((c, idx) => (
                         <li
                           key={idx}
-                          className="rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-1.5"
+                          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5"
                         >
                           ! {c}
                         </li>
@@ -421,24 +414,24 @@ export default function DiscoverPage() {
 
                 {state.result.citations.length > 0 && (
                   <div>
-                    <div className="font-mono text-[10px] uppercase text-sky-400">
+                    <div className="font-mono text-[10px] uppercase text-stone-500">
                       Corroborated Citations ({state.result.citationsCount})
                     </div>
-                    <ul className="mt-1.5 space-y-1.5">
+                    <ul className="mt-1 space-y-1.5">
                       {state.result.citations.map((cit, idx) => (
                         <li
                           key={idx}
-                          className="rounded-lg border border-zinc-800 bg-zinc-950 p-2.5 text-[11px]"
+                          className="rounded-lg border border-stone-200 bg-[#FAF9F6] p-2.5 text-[11px]"
                         >
                           <a
                             href={cit.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium text-sky-300 underline underline-offset-4 hover:text-sky-200"
+                            className="font-medium text-stone-900 underline underline-offset-4"
                           >
                             {cit.title}
                           </a>
-                          <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                          <div className="mt-0.5 font-mono text-[10px] text-stone-500">
                             {cit.domain} · {cit.sourceType}
                           </div>
                         </li>
@@ -448,29 +441,41 @@ export default function DiscoverPage() {
                 )}
               </div>
 
-              <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 p-4 text-xs">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-amber-400">
-                  Proof-of-Resolution Gate Status: LOCKED
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+                  PROOF-OF-RESOLUTION GATE · LOCKED
                 </div>
-                <p className="mt-1 text-amber-100/90">
-                  {state.result.resolutionGatePreview.reason}
-                </p>
+                <p className="mt-1 text-stone-700">{state.result.resolutionGatePreview.reason}</p>
                 <Link
                   href="/incidents"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:from-amber-300 hover:to-orange-300"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:from-amber-900 hover:to-amber-800"
                 >
-                  Approve & Attach Proof in Incidents Queue →
+                  Approve & Attach Proof in Governance Gate →
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-zinc-800 bg-[#0B101B]/60 p-6 text-center text-xs text-zinc-500">
-              Submit a civic hazard on the left (or load a Quick Demo Scenario) to watch live
-              corroboration, claim extraction, and governance queuing.
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-white/70 p-6 text-center text-xs text-stone-500">
+              Load a sample scenario or submit a hazard report on the left to execute live web
+              corroboration and AI claim extraction.
             </div>
           )}
         </section>
       </div>
     </main>
+  );
+}
+
+export default function DiscoverPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-stone-200 bg-white p-8 font-mono text-xs text-stone-500">
+          Loading Ingest workspace...
+        </div>
+      }
+    >
+      <DiscoverInner />
+    </Suspense>
   );
 }

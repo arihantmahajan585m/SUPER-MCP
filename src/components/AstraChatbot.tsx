@@ -26,7 +26,7 @@ const SUGGESTED_QUESTIONS = [
   "How does SSRF protection work?",
 ];
 
-export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
+export function AstraChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -35,7 +35,7 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
       id: "astra-welcome",
       role: "assistant",
       content:
-        "Hi, I'm **Astra**, SUPER-MCP's RAG assistant. I retrieve live incidents, evidence sources, audit logs, and platform guardrails in real time. Ask me anything!",
+        "Hi, I'm **Astra**, SUPER-MCP's RAG assistant. Ask about live incidents, pending human gates, or proof rules—I retrieve directly from PostgreSQL and system docs.",
     },
   ]);
 
@@ -124,49 +124,27 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
     }
   }
 
-  const isLight = theme === "light";
-
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+    <div className="fixed bottom-9 right-5 z-50 flex flex-col items-end">
       {open && (
-        <div
-          className={`mb-3 flex h-[500px] w-[min(92vw,390px)] flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl ${
-            isLight
-              ? "border-stone-200 bg-white/95 text-stone-900 shadow-stone-900/10"
-              : "border-zinc-800 bg-[#0B0F17]/95 text-zinc-100 shadow-black/70"
-          }`}
-        >
+        <div className="mb-3 flex h-[480px] w-[min(92vw,390px)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white/95 text-stone-900 shadow-2xl shadow-stone-900/15 backdrop-blur-xl">
           {/* Header */}
-          <div
-            className={`flex items-center justify-between border-b px-4 py-3 ${
-              isLight
-                ? "border-stone-200 bg-gradient-to-r from-amber-50/80 via-white to-emerald-50/70"
-                : "border-zinc-800 bg-gradient-to-r from-emerald-950/50 via-zinc-950 to-sky-950/40"
-            }`}
-          >
+          <div className="flex items-center justify-between border-b border-stone-200 bg-[#F8F6F1] px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-bold text-white shadow-sm">
-                A
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-xs font-bold text-white shadow-sm">
+                ✦
               </span>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold tracking-tight">Astra AI</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase ${
-                      isLight
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    }`}
-                  >
-                    RAG
+                  <span className="text-xs font-semibold tracking-tight text-stone-900">
+                    Ask Astra
+                  </span>
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800">
+                    RAG LIVE
                   </span>
                 </div>
-                <p
-                  className={`font-mono text-[10px] ${
-                    isLight ? "text-stone-500" : "text-zinc-400"
-                  }`}
-                >
-                  Live Supabase + Docs Context
+                <p className="font-mono text-[10px] text-stone-500">
+                  PostgreSQL Incidents + Docs
                 </p>
               </div>
             </div>
@@ -180,15 +158,11 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
                       id: "astra-welcome",
                       role: "assistant",
                       content:
-                        "Chat cleared. Ask Astra about live incidents, pending approvals, or SUPER-MCP architecture.",
+                        "Chat cleared. Ask Astra about live incidents, pending approvals, or Proof-of-Resolution rules.",
                     },
                   ])
                 }
-                className={`rounded-lg px-2 py-1 font-mono text-[10px] transition cursor-pointer ${
-                  isLight
-                    ? "text-stone-500 hover:bg-stone-100 hover:text-stone-900"
-                    : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
-                }`}
+                className="rounded-lg px-2 py-1 font-mono text-[10px] text-stone-500 transition hover:bg-stone-200/60 hover:text-stone-900 cursor-pointer"
               >
                 Clear
               </button>
@@ -196,11 +170,7 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close Astra chat"
-                className={`rounded-lg px-2 py-1 text-xs transition cursor-pointer ${
-                  isLight
-                    ? "text-stone-500 hover:bg-stone-100 hover:text-stone-900"
-                    : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
-                }`}
+                className="rounded-lg px-2 py-1 text-xs text-stone-500 transition hover:bg-stone-200/60 hover:text-stone-900 cursor-pointer"
               >
                 ✕
               </button>
@@ -210,9 +180,7 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
           {/* Messages */}
           <div
             ref={scrollRef}
-            className={`flex-1 overflow-y-auto p-4 space-y-3.5 text-xs ${
-              isLight ? "mono-scroll" : "dark-scroll"
-            }`}
+            className="mono-scroll flex-1 overflow-y-auto p-4 space-y-3.5 text-xs"
           >
             {messages.map((msg) => (
               <div
@@ -224,10 +192,8 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
                 <div
                   className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap ${
                     msg.role === "user"
-                      ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white"
-                      : isLight
-                      ? "border border-stone-200 bg-stone-50 text-stone-800"
-                      : "border border-zinc-800 bg-zinc-900/90 text-zinc-200"
+                      ? "bg-stone-900 text-white"
+                      : "border border-stone-200 bg-[#FAF9F6] text-stone-800"
                   }`}
                 >
                   {msg.content}
@@ -235,26 +201,18 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
 
                 {msg.role === "assistant" && msg.citations && msg.citations.length > 0 && (
                   <div className="mt-2 max-w-[92%] space-y-1">
-                    <div
-                      className={`font-mono text-[9px] uppercase tracking-wider ${
-                        isLight ? "text-stone-400" : "text-zinc-500"
-                      }`}
-                    >
-                      RAG Retrieved Context ({msg.provider ?? "rag"})
+                    <div className="font-mono text-[9px] uppercase tracking-wider text-stone-400">
+                      RAG Retrieved Sources ({msg.provider ?? "rag"})
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {msg.citations.map((cit) => (
                         <Link
                           key={cit.id}
                           href={cit.href}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition ${
-                            isLight
-                              ? "border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100"
-                              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400"
-                          }`}
+                          className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-[10px] text-stone-700 transition hover:border-amber-400 hover:text-amber-900"
                         >
                           <span className="truncate max-w-[180px]">{cit.title}</span>
-                          <span className="font-mono opacity-60">{cit.score}</span>
+                          <span className="font-mono text-stone-400">{cit.score}</span>
                         </Link>
                       ))}
                     </div>
@@ -264,30 +222,22 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
             ))}
 
             {loading && (
-              <div className="flex items-center gap-2 font-mono text-[11px] text-emerald-500">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <div className="flex items-center gap-2 font-mono text-[11px] text-amber-800">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-amber-600" />
                 Retrieving live context & generating...
               </div>
             )}
           </div>
 
           {/* Quick Prompt Chips */}
-          <div
-            className={`border-t px-3 py-2 flex gap-1.5 overflow-x-auto ${
-              isLight ? "border-stone-100 bg-stone-50/60" : "border-zinc-800/80 bg-zinc-950/70"
-            }`}
-          >
+          <div className="flex gap-1.5 overflow-x-auto border-t border-stone-100 bg-[#FAF9F6] px-3 py-2">
             {SUGGESTED_QUESTIONS.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={loading}
                 onClick={() => askAstra(q)}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] transition cursor-pointer ${
-                  isLight
-                    ? "border-stone-200 bg-white text-stone-700 hover:border-emerald-400 hover:text-emerald-800"
-                    : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
-                }`}
+                className="shrink-0 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[10px] text-stone-700 transition hover:border-amber-400 hover:text-amber-900 cursor-pointer"
               >
                 {q}
               </button>
@@ -300,25 +250,19 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
               e.preventDefault();
               void askAstra(input);
             }}
-            className={`flex items-center gap-2 border-t p-3 ${
-              isLight ? "border-stone-200 bg-white" : "border-zinc-800 bg-zinc-950"
-            }`}
+            className="flex items-center gap-2 border-t border-stone-200 bg-white p-3"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Astra about incidents or rules..."
-              className={`flex-1 rounded-xl border px-3 py-2 text-xs focus:outline-none ${
-                isLight
-                  ? "border-stone-200 bg-stone-50 text-stone-900 placeholder:text-stone-400 focus:border-emerald-500"
-                  : "border-zinc-800 bg-zinc-900 text-white placeholder:text-zinc-500 focus:border-emerald-500"
-              }`}
+              placeholder="Ask doubts & explain resolutions..."
+              className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-amber-700 focus:outline-none"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:from-emerald-400 hover:to-teal-400 disabled:opacity-40 cursor-pointer"
+              className="rounded-xl bg-gradient-to-r from-amber-800 to-amber-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:from-amber-900 hover:to-amber-800 disabled:opacity-40 cursor-pointer"
             >
               Ask
             </button>
@@ -326,16 +270,24 @@ export function AstraChatbot({ theme = "dark" }: { theme?: "light" | "dark" }) {
         </div>
       )}
 
-      {/* Floating Launcher Pill */}
+      {/* Floating Launcher Pill matching the reference screenshot */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="group inline-flex items-center gap-2.5 rounded-full border border-emerald-400/40 bg-gradient-to-r from-zinc-950 via-emerald-950 to-zinc-950 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-emerald-950/30 transition hover:scale-[1.02] hover:border-emerald-400 cursor-pointer"
+        className="group inline-flex items-center gap-2.5 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-amber-50 px-3.5 py-2 text-left shadow-lg shadow-stone-900/10 transition hover:border-amber-500 cursor-pointer"
       >
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 text-[11px] font-bold text-zinc-950">
+        <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-xs font-bold text-white shadow-xs">
           ✦
         </span>
-        <span>{open ? "Close Astra" : "Ask Astra · RAG"}</span>
+        <span className="flex flex-col leading-tight">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-900">
+            <span>{open ? "Close Astra" : "Ask Astra"}</span>
+            <span className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[8px] font-semibold uppercase text-amber-900">
+              RAG AI
+            </span>
+          </span>
+          <span className="text-[10px] text-stone-500">Ask doubts & inspect evidence</span>
+        </span>
       </button>
     </div>
   );

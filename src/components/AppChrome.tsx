@@ -5,19 +5,34 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { AstraChatbot } from "@/components/AstraChatbot";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Command", code: "01", accent: "from-emerald-400 to-teal-400" },
-  { href: "/discover", label: "Discover", code: "02", accent: "from-sky-400 to-indigo-400" },
-  { href: "/incidents", label: "Incidents", code: "03", accent: "from-amber-400 to-orange-400" },
+const PIPELINE_NAV = [
+  { href: "/dashboard", label: "Room", icon: "⌂" },
+  { href: "/discover", label: "Ingest", icon: "+" },
+  { href: "/trace", label: "Agent Trace", icon: "⚡" },
+  { href: "/incidents", label: "Governance Gate", icon: "⛨" },
+];
+
+const EXECUTION_NAV = [
+  { href: "/board", label: "Tracker Board", icon: "☷" },
+  { href: "/", label: "Welcome & Terms", icon: "◈" },
+];
+
+const SUB_AGENTS = [
+  "01 Discover",
+  "02 SSRF Guard",
+  "03 Olostep",
+  "04 AI Critic",
+  "05 Human Gate",
+  "06 Proof Lock",
 ];
 
 export function SuperMcpMark({ warm = false }: { warm?: boolean }) {
   return (
     <span
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border shadow-sm transition-colors ${
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border shadow-xs transition-colors ${
         warm
-          ? "border-amber-900/20 bg-gradient-to-br from-amber-700 to-amber-900 text-amber-50"
-          : "border-emerald-400/40 bg-gradient-to-br from-emerald-500 to-teal-600 text-white"
+          ? "border-amber-900/20 bg-gradient-to-br from-amber-600 to-amber-800 text-amber-50"
+          : "border-amber-900/20 bg-gradient-to-br from-amber-600 to-amber-800 text-amber-50"
       }`}
       aria-hidden="true"
     >
@@ -71,102 +86,234 @@ export function AppChrome({ children }: { children: ReactNode }) {
     return (
       <div className="min-h-screen bg-[#F8F6F1] text-stone-900">
         {children}
-        <AstraChatbot theme="light" />
+        <AstraChatbot />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#060911] text-zinc-100 selection:bg-emerald-400 selection:text-zinc-950">
-      {/* Subtle ambient color glow at top */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-80 opacity-45"
-        style={{
-          background:
-            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(16,185,129,0.16), rgba(56,189,248,0.08) 50%, transparent 100%)",
-        }}
-      />
-
-      <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#060911]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <Link href="/" className="group flex items-center gap-2.5">
-            <SuperMcpMark />
-            <div className="flex flex-col">
-              <span className="font-mono text-sm font-semibold tracking-wider text-white">
-                SUPER-MCP
-              </span>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400/90">
-                Proof-of-Resolution Ops
-              </span>
-            </div>
-          </Link>
-
-          <nav
-            aria-label="Platform navigation"
-            className="flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-950/90 p-1"
-          >
-            {NAV_ITEMS.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    active
-                      ? `bg-gradient-to-r ${item.accent} text-zinc-950 font-semibold shadow-sm`
-                      : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
-                  }`}
-                >
-                  <span
-                    className={`font-mono text-[10px] ${
-                      active ? "text-zinc-900/75" : "text-zinc-500"
-                    }`}
-                  >
-                    {item.code}
+    <div className="min-h-screen flex flex-col bg-[#F8F6F1] text-stone-900 selection:bg-stone-900 selection:text-white">
+      {/* Row 1: Top Executive Header */}
+      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link href="/dashboard" className="flex items-center gap-2.5">
+              <SuperMcpMark warm />
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-editorial text-lg font-semibold tracking-tight text-stone-900">
+                    SUPER-MCP
                   </span>
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+                  <span className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider text-stone-600">
+                    Autonomous Agent
+                  </span>
+                </div>
+                <p className="hidden sm:block text-[10px] text-stone-500">
+                  Community Intelligence to Verified Resolution · Proof-of-Resolution Governance
+                </p>
+              </div>
+            </Link>
+          </div>
 
-          <div className="hidden md:flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-mono text-emerald-300">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              HITL GATE ACTIVE
-            </span>
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2 rounded-full border border-stone-200 bg-[#FAF9F6] px-3 py-1">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
+                OP
+              </span>
+              <div className="leading-tight">
+                <div className="text-[11px] font-semibold text-stone-900">Civic Operator</div>
+                <div className="text-[9px] text-stone-500">Supabase Connected</div>
+              </div>
+            </div>
+
+            <div className="hidden md:flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-medium text-stone-700">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-emerald-600 font-mono text-[9px] font-bold text-emerald-700">
+                100
+              </span>
+              <span>Proof Locked</span>
+            </div>
+
             <Link
               href="/"
-              className="rounded-full border border-zinc-800 px-3 py-1 text-[11px] font-mono text-zinc-300 transition hover:border-amber-400/50 hover:text-amber-300"
+              className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-[11px] font-medium text-stone-700 transition hover:border-stone-400 hover:text-stone-950"
             >
-              Welcome & Terms
+              Terms & Gate
             </Link>
           </div>
         </div>
 
+        {/* Row 2: Live Agent + Sub-Agents Strip */}
+        <div className="border-t border-stone-200/70 bg-[#FAF9F6]">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+              <span>Proof-of-Resolution Agent</span>
+              <span className="hidden sm:inline text-emerald-700/70">
+                | Guarding civic truth & holding closure gate
+              </span>
+            </div>
+
+            <div className="hidden lg:flex items-center gap-1.5 text-[10px]">
+              <span className="font-mono uppercase tracking-wider text-stone-400 mr-1">
+                Pipeline:
+              </span>
+              {SUB_AGENTS.map((stage) => (
+                <span
+                  key={stage}
+                  className="rounded-md border border-stone-200 bg-white px-2 py-0.5 font-mono text-stone-600"
+                >
+                  {stage}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {!termsAccepted && (
-          <div className="border-t border-amber-500/20 bg-amber-950/30 px-5 py-2 text-center text-xs text-amber-200">
+          <div className="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs text-amber-900">
             <span>You opened a workspace route directly. </span>
-            <Link href="/" className="font-semibold text-amber-300 underline underline-offset-4">
+            <Link href="/" className="font-semibold underline underline-offset-4">
               Review & accept Terms on the Welcome Page →
             </Link>
           </div>
         )}
       </header>
 
-      <div className="relative z-10 flex-1">{children}</div>
+      {/* Mobile Nav Bar (< lg) */}
+      <nav
+        aria-label="Mobile workspace navigation"
+        className="flex lg:hidden items-center gap-1.5 overflow-x-auto border-b border-stone-200 bg-white px-4 py-2"
+      >
+        {[...PIPELINE_NAV, ...EXECUTION_NAV].map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                active
+                  ? "bg-stone-900 text-white"
+                  : "border border-stone-200 bg-[#FAF9F6] text-stone-700"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
 
-      <footer className="relative z-10 border-t border-zinc-800/70 bg-[#060911] py-5">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 text-[11px] font-mono text-zinc-500 sm:px-8">
-          <span>
-            <span className="text-emerald-400">SUPER-MCP</span> · DISCOVER · INVESTIGATE · VERIFY ·
-            RESOLVE
-          </span>
-          <span>ASTRA RAG + HUMAN GOVERNANCE + PROOF-OF-RESOLUTION</span>
+      {/* Main Split Shell: Left Sidebar + Right Content */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-6 sm:px-6">
+        <aside className="hidden lg:flex w-60 shrink-0 flex-col justify-between">
+          <div className="space-y-6">
+            <div>
+              <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                Agent Pipeline
+              </p>
+              <nav className="mt-2 space-y-1">
+                {PIPELINE_NAV.map((item) => {
+                  const active = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                        active
+                          ? "bg-stone-950 text-white shadow-sm"
+                          : "text-stone-700 hover:bg-white hover:text-stone-950"
+                      }`}
+                    >
+                      <span className="font-mono text-xs opacity-75">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div>
+              <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                Execution & Truth
+              </p>
+              <nav className="mt-2 space-y-1">
+                {EXECUTION_NAV.map((item) => {
+                  const active = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                        active
+                          ? "bg-stone-950 text-white shadow-sm"
+                          : "text-stone-700 hover:bg-white hover:text-stone-950"
+                      }`}
+                    >
+                      <span className="font-mono text-xs opacity-75">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+
+          {/* Bottom Sidebar Cards matching reference screenshot */}
+          <div className="space-y-3 pt-6">
+            <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-800 text-[10px] font-semibold text-white">
+                  OP
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-stone-900">
+                    Human Operator
+                  </div>
+                  <div className="truncate font-mono text-[10px] text-stone-500">
+                    HITL Gate Authority
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-stone-900">
+                  6 Pipeline Stages Active
+                </span>
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              </div>
+              <p className="mt-1 font-mono text-[10px] leading-relaxed text-stone-500">
+                Discover → SSRF → Olostep → Critic → Gate → Resolve
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1 pb-12">{children}</div>
+      </div>
+
+      {/* Bottom Status Telemetry Bar */}
+      <footer className="sticky bottom-0 z-30 border-t border-stone-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-1.5 text-[10px] font-mono text-stone-500 sm:px-6">
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            <span className="font-semibold text-stone-800">
+              Proof-of-Resolution Engine Active
+            </span>
+            <span className="hidden sm:inline text-stone-400">
+              | Two-Lock Closure Enforcement Enabled
+            </span>
+          </div>
+          <div className="hidden md:flex items-center gap-4">
+            <span className="text-sky-700">Governance Gate: Armed</span>
+            <span className="text-emerald-700">SSRF Guard: Active</span>
+            <span className="text-amber-800">6 Stages Live</span>
+            <span className="text-stone-700">Astra RAG: Ready</span>
+          </div>
         </div>
       </footer>
 
-      <AstraChatbot theme="dark" />
+      <AstraChatbot />
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#050505] text-zinc-100">
+      <body className="min-h-full bg-[#F8F6F1] text-stone-900">
         <AppChrome>{children}</AppChrome>
       </body>
     </html>

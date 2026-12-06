@@ -81,41 +81,41 @@ export function IncidentsQueueClient({
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 space-y-8">
+    <main className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-800/90 pb-6">
-        <div className="space-y-1.5">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-amber-400">
-            03 / Human Governance & Proof Gate
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200/90 pb-5">
+        <div>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-stone-500">
+            Governance Gate · Stages 04–06
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Active Community Incidents ({incidents.length})
+          <h1 className="font-editorial mt-1 text-3xl font-medium tracking-tight text-stone-900">
+            Human Approval & Proof Queue ({incidents.length})
           </h1>
-          <p className="max-w-2xl text-sm text-zinc-400">
-            Every ticket is governed by two locks: Human Approval of the AI proposal and verified
-            post-remediation Proof of Resolution.
+          <p className="mt-1 max-w-2xl text-xs text-stone-600">
+            Every ticket is governed by two locks: explicit Human Approval of the AI recommendation
+            and verified post-remediation Proof of Resolution.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           <Link
             href="/discover"
-            className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:from-emerald-400 hover:to-teal-300"
+            className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:from-amber-900 hover:to-amber-800"
           >
             + Report Incident
           </Link>
           <Link
-            href="/dashboard"
-            className="rounded-full border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-emerald-400 hover:text-emerald-300"
+            href="/board"
+            className="rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 transition hover:border-stone-500"
           >
-            Command Dashboard
+            Tracker Board
           </Link>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-zinc-800 bg-[#0B101B] p-1">
+        <div className="inline-flex rounded-full border border-stone-200 bg-white p-1 shadow-2xs">
           {(
             [
               ["all", `All (${counts.all})`],
@@ -129,12 +129,8 @@ export function IncidentsQueueClient({
               onClick={() => setStatusFilter(key)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                 statusFilter === key
-                  ? key === "resolved"
-                    ? "bg-emerald-500 text-zinc-950 font-semibold"
-                    : key === "coordinating"
-                    ? "bg-amber-400 text-zinc-950 font-semibold"
-                    : "bg-white text-zinc-950 font-semibold"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-stone-950 text-white"
+                  : "text-stone-600 hover:text-stone-950"
               }`}
             >
               {label}
@@ -147,32 +143,32 @@ export function IncidentsQueueClient({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Filter by title, landmark, or category..."
-          className="w-full sm:w-72 rounded-full border border-zinc-800 bg-[#0B101B] px-4 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+          className="w-full sm:w-72 rounded-full border border-stone-200 bg-white px-4 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
         />
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 font-mono text-xs text-rose-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 font-mono text-xs text-rose-900">
           Database query error: {error}
         </div>
       )}
 
       {filteredIncidents.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-800 bg-[#0B101B] p-10 text-center space-y-3">
-          <p className="text-sm font-medium text-zinc-300">
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center space-y-3">
+          <p className="text-sm font-medium text-stone-700">
             {incidents.length === 0
               ? "No incidents recorded in PostgreSQL yet."
               : "No incidents match your current filter."}
           </p>
           <Link
-            href="/discover"
-            className="inline-block rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-2 text-xs font-semibold text-zinc-950 transition hover:from-emerald-400 hover:to-teal-300"
+            href="/discover?demo=storm-drain"
+            className="inline-block rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-5 py-2 text-xs font-semibold text-white transition hover:from-amber-900 hover:to-amber-800"
           >
-            Submit First Issue on /discover →
+            Load Sample Hazard on Ingest →
           </Link>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {filteredIncidents.map((incident) => {
             const incidentActions = actions.filter((a) => a.incident_id === incident.id);
             const incidentEvidence = evidence.filter((e) => e.incident_id === incident.id);
@@ -192,30 +188,26 @@ export function IncidentsQueueClient({
             return (
               <article
                 key={incident.id}
-                className={`rounded-2xl border bg-[#0B101B] p-6 space-y-5 transition ${
-                  incident.status === "resolved"
-                    ? "border-emerald-500/30 hover:border-emerald-400/50"
-                    : "border-zinc-800 hover:border-amber-500/40"
-                }`}
+                className="rounded-2xl border border-stone-200 bg-white p-6 shadow-2xs space-y-4"
               >
                 {/* Top Metadata Row */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                      <span className="rounded border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 text-zinc-300">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                      <span className="rounded-full border border-stone-200 bg-[#FAF9F6] px-2.5 py-0.5 text-stone-700">
                         {incident.category.replaceAll("_", " ")}
                       </span>
                       <span
-                        className={`rounded px-2.5 py-0.5 uppercase font-semibold border ${
+                        className={`rounded-full px-2.5 py-0.5 uppercase font-semibold border ${
                           incident.status === "resolved"
-                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                            : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : "border-amber-200 bg-amber-50 text-amber-800"
                         }`}
                       >
                         {incident.status}
                       </span>
                       {latestRun && (
-                        <span className="rounded border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-sky-300">
+                        <span className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-stone-600">
                           AI: {latestRun.provider} (
                           {latestRun.confidence_score != null
                             ? `${Math.round(Number(latestRun.confidence_score) * 100)}%`
@@ -225,22 +217,22 @@ export function IncidentsQueueClient({
                       )}
                     </div>
 
-                    <h2 className="text-lg font-semibold tracking-tight text-white">
+                    <h2 className="font-editorial text-xl font-medium tracking-tight text-stone-900">
                       {incident.title}
                     </h2>
-                    <p className="font-mono text-xs text-zinc-400">
+                    <p className="font-mono text-[11px] text-stone-500">
                       LOCATION: {locationMap[incident.id] ?? "Unspecified"}
                     </p>
                   </div>
 
                   <div className="flex flex-col items-end gap-2">
-                    <span className="font-mono text-[11px] text-zinc-500">
+                    <span className="font-mono text-[11px] text-stone-400">
                       {new Date(incident.created_at).toLocaleString()}
                     </span>
                     <button
                       type="button"
                       onClick={() => toggleProvenance(incident.id)}
-                      className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-[10px] text-sky-300 transition hover:border-sky-400 hover:bg-sky-500/20 cursor-pointer"
+                      className="rounded-full border border-stone-200 bg-[#FAF9F6] px-3 py-1 font-mono text-[10px] text-stone-700 transition hover:border-stone-400 cursor-pointer"
                     >
                       {isProvenanceOpen
                         ? "Hide Evidence & Sources ▲"
@@ -249,48 +241,50 @@ export function IncidentsQueueClient({
                   </div>
                 </div>
 
-                <p className="text-sm leading-relaxed text-zinc-300">{incident.description}</p>
+                <p className="text-sm leading-relaxed text-stone-600">{incident.description}</p>
 
                 {/* Two-Lock Status Strip */}
                 <div className="grid gap-2.5 sm:grid-cols-2 font-mono text-[11px]">
                   <div
-                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 ${
+                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2 ${
                       hasApprovedAction
-                        ? "border-emerald-500/30 bg-emerald-950/25"
-                        : "border-amber-500/30 bg-amber-950/20"
+                        ? "border-emerald-200 bg-emerald-50/70"
+                        : "border-stone-200 bg-[#FAF9F6]"
                     }`}
                   >
-                    <span className="text-zinc-300">LOCK 01 · HUMAN GOVERNANCE GATE</span>
+                    <span className="text-stone-600">LOCK 01 · HUMAN GATE</span>
                     <span
                       className={
-                        hasApprovedAction ? "text-emerald-300 font-semibold" : "text-amber-300"
+                        hasApprovedAction ? "text-emerald-800 font-semibold" : "text-stone-500"
                       }
                     >
                       {hasApprovedAction ? "PASSED ✓" : "PENDING APPROVAL"}
                     </span>
                   </div>
                   <div
-                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 ${
+                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2 ${
                       hasProof
-                        ? "border-emerald-500/30 bg-emerald-950/25"
-                        : "border-rose-500/25 bg-rose-950/15"
+                        ? "border-emerald-200 bg-emerald-50/70"
+                        : "border-stone-200 bg-[#FAF9F6]"
                     }`}
                   >
-                    <span className="text-zinc-300">LOCK 02 · PROOF OF RESOLUTION</span>
-                    <span className={hasProof ? "text-emerald-300 font-semibold" : "text-rose-300"}>
+                    <span className="text-stone-600">LOCK 02 · PROOF OF RESOLUTION</span>
+                    <span
+                      className={hasProof ? "text-emerald-800 font-semibold" : "text-stone-500"}
+                    >
                       {hasProof ? "VERIFIED ✓" : "LOCKED"}
                     </span>
                   </div>
                 </div>
 
-                {/* Expandable Provenance & Sources */}
+                {/* Expandable Provenance */}
                 {isProvenanceOpen && (
-                  <div className="rounded-xl border border-sky-500/25 bg-zinc-950 p-4 space-y-3 text-xs">
-                    <div className="font-mono text-[10px] uppercase tracking-wider text-sky-400">
-                      Corroborated Web Sources & Extracted Evidence
+                  <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-4 space-y-2.5 text-xs">
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                      Corroborated Web Sources
                     </div>
                     {incidentSources.length === 0 ? (
-                      <p className="font-mono text-[11px] text-zinc-500">
+                      <p className="font-mono text-[11px] text-stone-500">
                         No external URLs attached to initial report.
                       </p>
                     ) : (
@@ -298,7 +292,7 @@ export function IncidentsQueueClient({
                         {incidentSources.map((src) => (
                           <li
                             key={src.id}
-                            className="rounded-lg border border-zinc-800 bg-[#0B101B] p-3"
+                            className="rounded-lg border border-stone-200 bg-white p-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               {src.url ? (
@@ -306,19 +300,19 @@ export function IncidentsQueueClient({
                                   href={src.url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="font-medium text-sky-300 underline underline-offset-4"
+                                  className="font-medium text-stone-900 underline underline-offset-4"
                                 >
                                   {src.title || src.url}
                                 </a>
                               ) : (
-                                <span className="font-medium text-white">{src.title}</span>
+                                <span className="font-medium text-stone-900">{src.title}</span>
                               )}
-                              <span className="font-mono text-[10px] text-zinc-500">
+                              <span className="font-mono text-[10px] text-stone-400">
                                 {src.domain} · {src.source_type}
                               </span>
                             </div>
                             {src.raw_excerpt && (
-                              <p className="mt-1.5 text-[11px] text-zinc-400">{src.raw_excerpt}</p>
+                              <p className="mt-1 text-[11px] text-stone-600">{src.raw_excerpt}</p>
                             )}
                           </li>
                         ))}
@@ -334,22 +328,14 @@ export function IncidentsQueueClient({
                   return (
                     <div
                       key={act.id}
-                      className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3"
+                      className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-4 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                          <span className="text-sky-300 font-semibold">
+                          <span className="font-semibold text-stone-900">
                             AI PROPOSAL: {act.action_type}
                           </span>
-                          <span
-                            className={`rounded border px-2 py-0.5 text-[10px] uppercase ${
-                              act.status === "approved"
-                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                                : act.status === "rejected"
-                                ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                                : "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                            }`}
-                          >
+                          <span className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-[10px] uppercase text-stone-700">
                             {act.status}
                           </span>
                         </div>
@@ -362,7 +348,7 @@ export function IncidentsQueueClient({
                               <PendingButton
                                 idleLabel="Approve Action (Human Gate)"
                                 pendingLabel="Approving..."
-                                className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:from-emerald-400 hover:to-teal-300 cursor-pointer disabled:opacity-50"
+                                className="rounded-full bg-stone-950 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-stone-800 cursor-pointer disabled:opacity-50"
                               />
                             </form>
 
@@ -377,32 +363,32 @@ export function IncidentsQueueClient({
                               <PendingButton
                                 idleLabel="Reject"
                                 pendingLabel="Rejecting..."
-                                className="rounded-full border border-rose-500/40 bg-rose-950/30 px-3.5 py-1.5 text-xs font-medium text-rose-300 transition hover:border-rose-400 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                                className="rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition hover:border-rose-400 hover:text-rose-700 cursor-pointer disabled:opacity-50"
                               />
                             </form>
                           </div>
                         )}
                       </div>
 
-                      <p className="text-xs leading-relaxed text-zinc-300">{act.rationale}</p>
+                      <p className="text-xs leading-relaxed text-stone-600">{act.rationale}</p>
 
                       {(claims.length > 0 || contradictions.length > 0) && (
-                        <div className="grid gap-3 border-t border-zinc-900 pt-3 sm:grid-cols-2 text-[11px]">
+                        <div className="grid gap-3 border-t border-stone-200/70 pt-3 sm:grid-cols-2 text-[11px]">
                           <div>
-                            <div className="font-mono text-[10px] uppercase text-emerald-400">
+                            <div className="font-mono text-[10px] uppercase text-stone-500">
                               Extracted Claims ({claims.length})
                             </div>
-                            <ul className="mt-1 space-y-1 text-zinc-400">
+                            <ul className="mt-1 space-y-1 text-stone-700">
                               {claims.slice(0, 3).map((c, i) => (
                                 <li key={i}>• {c}</li>
                               ))}
                             </ul>
                           </div>
                           <div>
-                            <div className="font-mono text-[10px] uppercase text-amber-400">
+                            <div className="font-mono text-[10px] uppercase text-stone-500">
                               Contradictions ({contradictions.length})
                             </div>
-                            <p className="mt-1 text-zinc-400">
+                            <p className="mt-1 text-stone-700">
                               {contradictions.length === 0
                                 ? "None flagged across available sources."
                                 : contradictions.join(" · ")}
@@ -414,12 +400,14 @@ export function IncidentsQueueClient({
                   );
                 })}
 
-                {/* Lock 02: Proof of Resolution Attachment or Recorded Proof */}
+                {/* Lock 02: Proof of Resolution */}
                 {incident.status !== "resolved" ? (
-                  <div className="border-t border-zinc-800/80 pt-4">
+                  <div className="border-t border-stone-100 pt-4">
                     {!hasApprovedAction ? (
-                      <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
-                        <span className="font-mono uppercase text-amber-400">Gate Locked: </span>
+                      <div className="rounded-xl border border-dashed border-stone-300 bg-[#FAF9F6] px-4 py-3 text-xs text-stone-600">
+                        <span className="font-mono font-semibold uppercase text-stone-900">
+                          Gate Locked:{" "}
+                        </span>
                         Approve the AI proposed action above before attaching post-remediation Proof
                         of Resolution.
                       </div>
@@ -438,20 +426,20 @@ export function IncidentsQueueClient({
                             name="proofNotes"
                             required
                             placeholder="Post-remediation inspection note (e.g., Cast-iron grate welded & tested on site)..."
-                            className="sm:col-span-7 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+                            className="sm:col-span-7 rounded-xl border border-stone-300 bg-[#FAF9F6] px-3.5 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
                           />
                           <input
                             type="url"
                             name="proofUrl"
                             placeholder="Optional public proof URL (SSRF checked)"
-                            className="sm:col-span-5 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:border-emerald-400 focus:outline-none"
+                            className="sm:col-span-5 rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:outline-none"
                           />
                         </div>
                         <div className="flex justify-end">
                           <PendingButton
                             idleLabel="Attach Proof & Mark Resolved →"
                             pendingLabel="Recording Proof..."
-                            className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-2 text-xs font-semibold text-zinc-950 transition hover:from-emerald-400 hover:to-teal-300 cursor-pointer disabled:opacity-50"
+                            className="rounded-full bg-gradient-to-r from-amber-800 to-amber-700 px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:from-amber-900 hover:to-amber-800 cursor-pointer disabled:opacity-50"
                           />
                         </div>
                       </form>
@@ -459,15 +447,15 @@ export function IncidentsQueueClient({
                   </div>
                 ) : (
                   hasProof && (
-                    <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-4 space-y-1.5">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-1.5">
                       <div className="flex items-center justify-between font-mono text-[11px]">
-                        <span className="font-semibold text-emerald-300">
+                        <span className="font-semibold text-emerald-800">
                           ✓ VERIFIED PROOF OF RESOLUTION RECORDED
                         </span>
-                        <span className="text-emerald-400/70">IMMUTABLE POSTGRESQL RECORD</span>
+                        <span className="text-emerald-700/70">IMMUTABLE POSTGRESQL RECORD</span>
                       </div>
                       {proofItems.map((p) => (
-                        <div key={p.id} className="text-xs text-emerald-100/90">
+                        <div key={p.id} className="text-xs text-stone-800">
                           {(p.extracted_claims ?? []).map((claim, idx) => (
                             <p key={idx}>{claim}</p>
                           ))}

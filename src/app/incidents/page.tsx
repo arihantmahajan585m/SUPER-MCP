@@ -30,11 +30,9 @@ export default function IncidentsPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-          <div className="rounded-2xl border border-zinc-800 bg-[#0B0B0D] p-8 font-mono text-xs text-zinc-400">
-            Loading live PostgreSQL governance queue...
-          </div>
-        </main>
+        <div className="rounded-2xl border border-stone-200 bg-white p-8 font-mono text-xs text-stone-500">
+          Loading live Governance Gate queue...
+        </div>
       }
     >
       <IncidentsContent />
