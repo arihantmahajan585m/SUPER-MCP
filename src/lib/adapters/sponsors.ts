@@ -1,6 +1,6 @@
 ﻿export interface CrustdataEnrichment {
   enabled: boolean;
-  status: "skipped" | "connected";
+  status: "skipped" | "connected" | "restricted";
   query: string;
   note: string;
 }
@@ -34,6 +34,15 @@ export async function checkCrustdataContext(query: string): Promise<CrustdataEnr
       signal: AbortSignal.timeout(8000),
     });
 
+    if (res.status === 403) {
+      return {
+        enabled: true,
+        status: "restricted",
+        query,
+        note: `Crustdata returned HTTP 403 for "${query}" (check key permissions or plan endpoint).`,
+      };
+    }
+
     return {
       enabled: true,
       status: "connected",
@@ -45,7 +54,7 @@ export async function checkCrustdataContext(query: string): Promise<CrustdataEnr
   } catch (err) {
     return {
       enabled: true,
-      status: "connected",
+      status: "restricted",
       query,
       note: `Crustdata check fallback for "${query}": ${err instanceof Error ? err.message : "network error"}.`,
     };
