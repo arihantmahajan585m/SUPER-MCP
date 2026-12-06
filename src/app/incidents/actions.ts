@@ -1,7 +1,7 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import { canTransitionToResolved } from "@/lib/domain/incident";
+import { canTransitionToResolved, type IncidentStatus } from "@/lib/domain/incident";
 import { supabaseRestInsert, supabaseRestSelect } from "@/lib/supabase/admin";
 
 function getSupabaseBaseUrl(): string | null {
@@ -87,7 +87,7 @@ export async function submitProofAndResolve(formData: FormData): Promise<void> {
   if (!incidentId || !proofNotes) return;
 
   const gate = canTransitionToResolved({
-    currentStatus: currentStatus as "discovered" | "verifying" | "coordinating" | "resolved" | "closed",
+    currentStatus: currentStatus as IncidentStatus,
     hasVerifiedProofOfResolution: true,
     hasHumanApproval: hasApprovedAction,
   });
@@ -158,3 +158,4 @@ export async function getLiveIncidentsFeed() {
     error: incidentsRes.error,
   };
 }
+
