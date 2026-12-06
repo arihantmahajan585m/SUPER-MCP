@@ -5,7 +5,7 @@ import {
   submitProofAndResolve,
 } from "./actions";
 
-export const dynamic = "force-dynamic";
+
 
 export default async function IncidentsPage() {
   const { incidents, locations, actions, evidence, error } = await getLiveIncidentsFeed();
